@@ -25,9 +25,10 @@ class ProfileViewModelResetTest {
 
                 viewModel.inspect("not-a-link")
                 assertFalse(viewModel.isCurrentLink(previous))
-                assertFalse(viewModel.state.value.loading)
-                assertTrue(viewModel.state.value.videos.isEmpty())
-                assertNotNull(viewModel.state.value.error)
+                val state = viewModel.state.value
+                assertFalse(state.loading)
+                assertTrue(state.videos.isEmpty())
+                assertNotNull(state.error)
                 viewModel.reset()
             }
     }
