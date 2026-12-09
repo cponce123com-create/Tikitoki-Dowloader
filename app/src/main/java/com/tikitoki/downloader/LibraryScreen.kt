@@ -196,7 +196,7 @@ internal fun LibraryScreen(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     val entry =
-                        remember(record.videoId, record.thumbnail) {
+                        remember(record.videoId, record.videoUrl, record.title, record.thumbnail) {
                             VideoEntry(
                                 DownloadIdentity.sourceId(record.videoId),
                                 record.videoUrl,
@@ -209,7 +209,8 @@ internal fun LibraryScreen(
                     @android.annotation.SuppressLint("ProduceStateDoesNotAssignValue")
                     val remote by produceState<String?>(
                         initialValue =
-                            record.thumbnail ?: ThumbnailUrls.youtube(entry.id, entry.url),
+                            record.thumbnail?.takeIf { it.startsWith("https://") }
+                                ?: ThumbnailUrls.youtube(entry.id, entry.url),
                         key1 = entry.url,
                         key2 = entry.thumbnail,
                     ) {
