@@ -6,14 +6,18 @@ import android.content.Context
 internal object CrashSummary {
     private const val PREFS = "crash_summary"
     private const val KEY = "last"
+    private const val MAX_FRAMES = 8
+    private const val MAX_NAME_LENGTH = 180
 
     internal fun summarize(error: Throwable): String {
         val safeName = Regex("[^A-Za-z0-9_.$]")
-        val frames = error.stackTrace.take(8).map { frame ->
-            val name = "${frame.className}.${frame.methodName}".replace(safeName, "?").take(180)
-            "$name:${frame.lineNumber}"
-        }
-        return (listOf(error.javaClass.name.replace(safeName, "?").take(180)) + frames).joinToString("\n")
+        val frames =
+            error.stackTrace.take(MAX_FRAMES).map { frame ->
+                val name = "${frame.className}.${frame.methodName}".replace(safeName, "?").take(MAX_NAME_LENGTH)
+                "$name:${frame.lineNumber}"
+            }
+        return (listOf(error.javaClass.name.replace(safeName, "?").take(MAX_NAME_LENGTH)) + frames)
+            .joinToString("\n")
     }
 
     fun install(context: Context) {
@@ -30,6 +34,5 @@ internal object CrashSummary {
         }
     }
 
-    fun read(context: Context): String? =
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
+    fun read(context: Context): String? = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
 }
