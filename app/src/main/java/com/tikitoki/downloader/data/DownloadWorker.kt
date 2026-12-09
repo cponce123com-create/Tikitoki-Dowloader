@@ -200,21 +200,27 @@ class DownloadWorker(
                 return
             }
             DownloadTelemetry.remove(item.videoId)
-            val uri =
-                try {
-                    publishVideo(applicationContext, file, item)
-                } finally {
-                    file.delete()
-                }
-            // A pause can occur during MediaStore publishing. Keep the saved file
-            // but only mark it completed when the record is still downloading.
-            val batches = dao.pendingBatchIds(item.videoId)
-            if (dao.markCompleted(item.videoId, uri.toString()) == 0) {
-                // Avoid leaving an orphaned file if the user paused the task.
-                runCatching { deleteSavedFile(applicationContext, uri) }
-            } else {
-                runCatching { CompletionNotifier.notifyFinished(applicationContext, batches) }
-            }
+            var batches = emptyList<String>()
+            val recorded =
+                publishAndRecordDownload(
+                    publish = {
+                        try {
+                            publishVideo(applicationContext, file, item)
+                        } finally {
+                            file.delete()
+                        }
+                    },
+                    record = { uri ->
+                        batches = dao.pendingBatchIds(item.videoId)
+                        dao.markCompleted(item.videoId, uri.toString()) > 0
+                    },
+                    discard = { uri ->
+                        if (deleteSavedFile(applicationContext, uri) == DeleteCompletedResult.FAILED) {
+                            DiagnosticHistory.record(applicationContext, "No se pudo eliminar un archivo incompleto de la cola")
+                        }
+                    },
+                )
+            if (recorded) runCatching { CompletionNotifier.notifyFinished(applicationContext, batches) }
         } catch (e: CancellationException) {
             // Leave DOWNLOADING untouched: the next worker requeues interrupted work.
             throw e
