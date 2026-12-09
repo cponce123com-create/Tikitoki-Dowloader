@@ -106,6 +106,7 @@ internal fun RockolaScreen(
     onDownload: (VideoEntry) -> Unit,
     onOpenYouTube: (VideoEntry) -> Unit,
     modifier: Modifier = Modifier,
+    searchOverride: (suspend (String, Int) -> List<VideoEntry>)? = null,
 ) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("rockola", Context.MODE_PRIVATE) }
@@ -163,7 +164,8 @@ internal fun RockolaScreen(
         try {
             results =
                 rockolaSearchLock.withLock {
-                    findRockolaVideos(source, search).filter { it.rockolaVideoId() != null }.distinctBy { it.id }
+                    val videos = searchOverride?.invoke(search.text, search.limit) ?: findRockolaVideos(source, search)
+                    videos.filter { it.rockolaVideoId() != null }.distinctBy { it.id }
                 }
             if (results.isEmpty()) message = "No se encontraron videos."
         } catch (e: CancellationException) {
