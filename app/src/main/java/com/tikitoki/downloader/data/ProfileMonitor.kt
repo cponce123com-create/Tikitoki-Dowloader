@@ -31,7 +31,7 @@ object ProfileMonitor {
 
     fun profiles(context: Context): Set<String> = prefs(context).getStringSet("urls", emptySet()).orEmpty().toSet()
 
-    fun interval(context: Context): Int = MonitorPolicy.interval(prefs(context).getInt("interval_hours", 6))
+    fun interval(context: Context): Int = MonitorPolicy.interval(prefs(context).getInt("interval_hours", 5))
 
     fun pageLimit(context: Context): Int = MonitorPolicy.pageLimit(prefs(context).getInt("full_page_limit", 10))
 
