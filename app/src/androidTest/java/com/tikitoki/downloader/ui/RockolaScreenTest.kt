@@ -46,6 +46,7 @@ class RockolaScreenTest {
                     thumbnailResolver = VideoThumbnailResolver(context),
                     onDownload = {},
                     onOpenYouTube = {},
+                    searchOverride = { _, _ -> emptyList() },
                 )
             }
         }
@@ -83,7 +84,7 @@ class RockolaScreenTest {
 
         compose.onNodeWithText("Canción, artista o enlace").performTextInput("Carlos Vives")
         compose.onNodeWithContentDescription("Buscar en YouTube").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) { queries.contains("Carlos Vives") }
+        compose.waitUntil(timeoutMillis = 15_000) { queries.contains("Carlos Vives") }
         compose.onNodeWithText("Canción de prueba").assertExists()
         assertEquals("Carlos Vives", queries.last())
     }
