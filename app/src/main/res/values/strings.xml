@@ -33,7 +33,13 @@
     <string name="format_video_upto">Video · hasta %1$dp</string>
     <string name="format_video_option">%1$dp · %2$s · %3$s</string>
     <string name="format_video_type">Video</string>
-    <string name="format_sheet_title">Opciones de descarga</string>
+    <string name="format_sheet_title">Descargar como</string>
+    <string name="format_all">Todos</string>
+    <string name="format_music_section">Música</string>
+    <string name="format_video_section">Videos disponibles</string>
+    <string name="format_more">Más formatos</string>
+    <string name="format_fewer">Menos formatos</string>
+    <string name="format_retry">Reintentar consulta</string>
     <string name="format_download">Descargar</string>
     <string name="format_remember">Usar como opción predeterminada</string>
     <string name="format_check_progress">Revisados %1$d de %2$d elementos</string>

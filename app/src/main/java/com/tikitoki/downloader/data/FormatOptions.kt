@@ -38,7 +38,7 @@ internal object FormatOptions {
 
     fun individual(context: Context, formats: List<VideoFormat>, durationSeconds: Int): List<FormatChoice> {
         val hasAudio = formats.any { !it.acodec.isNullOrBlank() && it.acodec != "none" }
-        val hasAudioOnly = formats.any { !it.formatId.isNullOrBlank() && !it.acodec.isNullOrBlank() && it.acodec != "none" && it.vcodec == "none" }
+        val hasAudioOnly = formats.any { it.isKnownAudioOnly() }
         val videoOptions = formats.asSequence()
             .filter { !it.formatId.isNullOrBlank() && it.height > 0 && !it.vcodec.isNullOrBlank() && it.vcodec != "none" }
             .distinctBy { it.formatId }
@@ -60,7 +60,7 @@ internal object FormatOptions {
                 FormatChoice(safe, context.getString(R.string.format_video_option, f.height, ext, size), height = f.height)
             }.toList()
         val audioOptions = formats.asSequence()
-            .filter { !it.formatId.isNullOrBlank() && !it.acodec.isNullOrBlank() && it.acodec != "none" && (it.vcodec.isNullOrBlank() || it.vcodec == "none") }
+            .filter { it.isKnownAudioOnly() }
             .distinctBy { it.formatId }
             .sortedByDescending { it.abr }
             .mapNotNull { f ->
