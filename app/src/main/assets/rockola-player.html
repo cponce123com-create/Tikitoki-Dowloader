@@ -6,7 +6,7 @@
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Reproductor de YouTube</title>
     <style>
-        html, body, iframe { width: 100%; height: 100%; margin: 0; border: 0; }
+        html, body, #player, iframe { width: 100%; height: 100%; margin: 0; border: 0; }
         body { overflow: hidden; background: #000; }
     </style>
 </head>
@@ -17,10 +17,13 @@
     let ready = false;
     let target;
     let failed = false;
+    let errorCode = 0;
     let autoplayBlocked = false;
     let started = false;
     let active = false;
     let appliedRequest;
+    let retryCount = 0;
+    let retryTimer;
 
     function applyTarget() {
         if (!ready || !active || !target || target.requestId === appliedRequest) return;
@@ -29,8 +32,11 @@
     }
 
     function rockolaLoad(videoId, requestId) {
+        clearTimeout(retryTimer);
+        retryCount = 0;
         target = { videoId, requestId };
         failed = false;
+        errorCode = 0;
         autoplayBlocked = false;
         started = false;
         applyTarget();
@@ -41,20 +47,34 @@
             host: "https://www.youtube.com",
             width: "100%",
             height: "100%",
-            playerVars: { playsinline: 1, origin: location.origin },
+            playerVars: { playsinline: 1, origin: location.origin, enablejsapi: 1 },
             events: {
                 onReady: function () {
                     ready = true;
                     applyTarget();
                 },
-                onError: function () { failed = true; },
+                onError: function (event) {
+                    errorCode = event.data;
+                    if (errorCode === 5 && retryCount < 1 && target && active) {
+                        retryCount++;
+                        const request = target.requestId;
+                        retryTimer = setTimeout(function () {
+                            if (active && target && target.requestId === request) {
+                                appliedRequest = undefined;
+                                applyTarget();
+                            }
+                        }, 800);
+                    } else {
+                        failed = true;
+                    }
+                },
                 onAutoplayBlocked: function () { autoplayBlocked = true; }
             }
         });
     }
 
     function rockolaToggle() {
-        if (!ready) return;
+        if (!ready || !active || failed) return;
         if (player.getPlayerState() === YT.PlayerState.PLAYING) {
             player.pauseVideo();
         } else {
@@ -73,7 +93,7 @@
     }
 
     function rockolaSeek(seconds) {
-        if (ready) player.seekTo(seconds, true);
+        if (ready && active && !failed && Number.isFinite(seconds)) player.seekTo(Math.max(0, seconds), true);
     }
 
     function rockolaRead() {
@@ -83,8 +103,7 @@
         let time = 0;
         let duration = 0;
         if (ready && !failed) {
-            const url = player.getVideoUrl();
-            const videoId = url && new URL(url).searchParams.get("v");
+            const videoId = (player.getVideoData() || {}).video_id;
             if (videoId === target.videoId) {
                 const actualState = player.getPlayerState();
                 if (actualState === YT.PlayerState.PLAYING) started = true;
@@ -93,7 +112,7 @@
                 duration = player.getDuration() || 0;
             }
         }
-        return JSON.stringify({ id: target.requestId, ready, failed, autoplayBlocked, state, time, duration });
+        return JSON.stringify({ id: target.requestId, ready, failed, errorCode, autoplayBlocked, state, time, duration });
     }
 </script>
 <script src="https://www.youtube.com/iframe_api"></script>

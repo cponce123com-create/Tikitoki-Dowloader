@@ -2,9 +2,11 @@ package com.tikitoki.downloader.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.view.View
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +42,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import coil.compose.AsyncImage
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -81,6 +88,7 @@ private data class PlayerReading(
     val requestId: Int,
     val ready: Boolean,
     val failed: Boolean,
+    val errorCode: Int,
     val phase: Int,
     val autoplayBlocked: Boolean,
     val position: Float,
@@ -109,6 +117,7 @@ internal fun RockolaPlayer(
     onStarted: (VideoEntry) -> Unit,
     onRetry: () -> Unit,
     onOpenInYouTube: () -> Unit,
+    onFindAlternative: () -> Unit,
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var webView by remember { mutableStateOf<RockolaPlayerView?>(null) }
@@ -120,6 +129,9 @@ internal fun RockolaPlayer(
     val failed = reading?.failed == true || timedOut
 
     RockolaPlayerLifecycle(lifecycle, webView)
+    LaunchedEffect(webView) {
+        webView?.setActive(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
     LaunchedEffect(webView, selection) {
         val view = webView ?: return@LaunchedEffect
         val target = selection ?: return@LaunchedEffect
@@ -129,10 +141,15 @@ internal fun RockolaPlayer(
                 view.read { current ->
                     if (current?.requestId == target.requestId) {
                         reading = current
-                        if (current.ready) timedOut = false
+                        if (current.isPlaying || current.autoplayBlocked || current.phase == YOUTUBE_PAUSED) timedOut = false
                     }
                 }
-                if (reading?.ready != true && pollsUntilReady-- <= 0) timedOut = true
+                val current = reading
+                if (current?.isPlaying == true || current?.phase == YOUTUBE_PAUSED || current?.autoplayBlocked == true) {
+                    pollsUntilReady = PLAYER_TIMEOUT_POLLS
+                } else if (current?.isEnded != true && pollsUntilReady-- <= 0) {
+                    timedOut = true
+                }
             }
             delay(PLAYER_POLL_MS)
         }
@@ -152,7 +169,7 @@ internal fun RockolaPlayer(
         border = BorderStroke(1.dp, RockolaColors.Edge),
     ) {
         Column {
-            RockolaVideoSurface(selection) { webView = it }
+            RockolaVideoSurface(selection, failed, reading?.ready != true) { webView = it }
             RockolaPlayerControls(
                 track = selection?.track,
                 reading = reading,
@@ -170,6 +187,8 @@ internal fun RockolaPlayer(
                     TextButton(onClick = onRetry) { Text("Reintentar", color = RockolaColors.Green) }
                     TextButton(onClick = onOpenInYouTube) { Text("Abrir en YouTube", color = RockolaColors.Green) }
                 }
+                TextButton(onClick = onFindAlternative) { Text("Buscar otra versión", color = RockolaColors.Green) }
+
             }
         }
     }
@@ -179,6 +198,8 @@ internal fun RockolaPlayer(
 @Composable
 private fun RockolaVideoSurface(
     selection: RockolaSelection?,
+    failed: Boolean,
+    loading: Boolean,
     onViewChanged: (RockolaPlayerView?) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -199,8 +220,16 @@ private fun RockolaVideoSurface(
                         view.destroy()
                         onViewChanged(null)
                     },
-                    update = { view -> view.select(selection) },
+                    update = { view ->
+                        view.visibility = if (failed) View.INVISIBLE else View.VISIBLE
+                        view.select(selection)
+                    },
                 )
+                if (failed || loading) {
+                    RockolaPlayerPlaceholder()
+                    AsyncImage(model = selection.track.thumbnail, contentDescription = selection.track.title, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                    if (loading && !failed) RockolaLoadingBars(Modifier.align(Alignment.BottomCenter).padding(12.dp))
+                }
             }
         }
     }
@@ -268,7 +297,12 @@ private fun RockolaPlayerControls(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (track != null) {
-                    val status = if (failed) "Video no disponible aquí" else reading?.label ?: "Cargando video…"
+                    val status = when {
+                        failed && reading?.errorCode in listOf(101, 150) -> "YouTube restringe la reproducción integrada"
+                        failed && reading?.errorCode == 100 -> "Video eliminado o privado"
+                        failed -> "No se pudo iniciar el video"
+                        else -> reading?.label ?: "Cargando video…"
+                    }
                     Text(
                         listOfNotNull(track.uploader, status).joinToString(" · "),
                         color = RockolaColors.Muted,
@@ -350,6 +384,7 @@ private class RockolaPlayerView(
 
     init {
         setBackgroundColor(android.graphics.Color.BLACK)
+        setLayerType(View.LAYER_TYPE_HARDWARE, null)
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.allowContentAccess = false
@@ -419,6 +454,7 @@ private fun decodeReading(value: String): PlayerReading? =
                 requestId = it.getInt("id"),
                 ready = it.getBoolean("ready"),
                 failed = it.getBoolean("failed"),
+                errorCode = it.optInt("errorCode"),
                 phase = it.getInt("state"),
                 autoplayBlocked = it.getBoolean("autoplayBlocked"),
                 position = it.getDouble("time").toFloat(),
@@ -428,3 +464,22 @@ private fun decodeReading(value: String): PlayerReading? =
     } catch (_: JSONException) {
         null
     }
+
+@Composable
+private fun RockolaLoadingBars(modifier: Modifier = Modifier) {
+    var frame by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(80)
+            frame = (frame + 1) % 60
+        }
+    }
+    Canvas(modifier.size(width = 112.dp, height = 28.dp)) {
+        val step = size.width / 15f
+        repeat(15) { index ->
+            val fraction = 0.25f + 0.75f * kotlin.math.abs(kotlin.math.sin((frame + index * 3) * 0.25)).toFloat()
+            val height = size.height * fraction
+            drawRoundRect(color = RockolaColors.Green, topLeft = Offset(index * step, (size.height - height) / 2), size = Size(step * 0.55f, height), cornerRadius = CornerRadius(step / 4))
+        }
+    }
+}

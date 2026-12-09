@@ -114,6 +114,7 @@ internal fun RockolaScreen(
     val focusManager = LocalFocusManager.current
     val outerScroll = rememberScrollState()
     val listScroll = rememberScrollState()
+    var localAudio by remember { mutableStateOf(false) }
     var tab by remember { mutableStateOf(RockolaTab.EXPLORE) }
     var category by remember { mutableStateOf(RockolaCategory.ALL) }
     var genre by remember { mutableStateOf<String?>(null) }
@@ -189,15 +190,30 @@ internal fun RockolaScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             RockolaHeader()
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RockolaPill("YouTube", !localAudio) { localAudio = false }
+                RockolaPill("Música local", localAudio) { localAudio = true }
+            }
+            if (localAudio) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    RockolaNativeAudio()
+                }
+            } else {
             RockolaSearchField(query, { query = it }, ::submitSearch)
             RockolaPlayer(
                 selection = selection,
-                hasNext = library.queue.isNotEmpty(),
+                hasNext = library.queue.any { it.rockolaVideoId() != null },
                 onNext = ::next,
                 onEnded = ::next,
                 onStarted = library::recordPlayed,
-                onRetry = { selection?.track?.let(::play) },
+                onRetry = { selection?.let { selection = it.copy(requestId = ++requestId) } },
                 onOpenInYouTube = { selection?.track?.let(onOpenYouTube) },
+                onFindAlternative = {
+                    selection?.track?.let { track ->
+                        query = listOfNotNull(track.title, track.uploader).joinToString(" ")
+                        submitSearch()
+                    }
+                },
             )
             RockolaTabs(tab, library.queue.size) { tab = it }
             Column(
@@ -264,6 +280,7 @@ internal fun RockolaScreen(
                 }
             }
         }
+    }
     }
 
     RockolaDialogs(
