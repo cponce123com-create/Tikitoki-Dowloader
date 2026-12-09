@@ -119,12 +119,12 @@ internal fun AppDialogs(
             DownloadFormatSheetContent(
                 videos = qualityVideos,
                 saved = settings.getString("default_download_format", "video"),
-                readFormats = { item ->
+                readFormats = { item, showAll ->
                     try {
                         if (item.id.contains(":")) {
-                            universalSource.formats(item, compact = true)
+                            universalSource.formats(item, compact = !showAll)
                         } else {
-                            source.formats(item, compact = true)
+                            source.formats(item, compact = !showAll)
                         }
                     } catch (e: Exception) {
                         rethrowIfFatal(e)

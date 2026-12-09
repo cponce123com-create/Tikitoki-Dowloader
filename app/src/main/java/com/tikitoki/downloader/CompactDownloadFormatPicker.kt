@@ -14,10 +14,14 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +43,7 @@ import com.tikitoki.downloader.data.FormatOptions
 import com.tikitoki.downloader.data.VideoEntry
 import com.tikitoki.downloader.data.checkDownloadFormats
 import com.tikitoki.downloader.data.downloadFormatPlans
-import com.tikitoki.downloader.domain.DownloadFormatPreference
+import com.tikitoki.downloader.data.splitFormatLabel
 import com.tikitoki.downloader.ui.TechMuted
 import com.tikitoki.downloader.ui.TechPrimaryButton
 import com.tikitoki.downloader.ui.TechPurple
@@ -51,22 +55,25 @@ private const val SHEET_HEIGHT_FRACTION = 0.92f
 internal fun DownloadFormatSheetContent(
     videos: List<VideoEntry>,
     saved: String?,
-    readFormats: suspend (VideoEntry) -> List<FormatChoice>?,
+    readFormats: suspend (VideoEntry, Boolean) -> List<FormatChoice>?,
     preview: @Composable () -> Unit,
     onConfirm: (DownloadFormatPlan, Boolean) -> Unit,
 ) {
     var inspected by remember(videos) { mutableStateOf(emptyList<FormatInspection>()) }
-    LaunchedEffect(videos) {
-        checkDownloadFormats(videos, readFormats) { inspected = it }
+    var showAll by remember(videos) { mutableStateOf(false) }
+    var revision by remember(videos) { mutableStateOf(0) }
+    LaunchedEffect(videos, showAll, revision) {
+        checkDownloadFormats(videos, { readFormats(it, showAll) }) { inspected = it }
     }
     val batch = videos.size > 1
     val plans = remember(inspected, batch) { downloadFormatPlans(inspected, batch) }
-    var tabIsAudio by remember { mutableStateOf<Boolean?>(null) }
-    var selectedId by remember { mutableStateOf<String?>(null) }
-    var rememberFormat by remember { mutableStateOf(false) }
-    val audio = tabIsAudio ?: defaultAudioTab(saved, plans)
-    val visible = plans.filter { it.choice.isAudio == audio }
+    var filter by remember(videos) { mutableStateOf<Boolean?>(null) }
+    var selectedId by remember(videos) { mutableStateOf<String?>(null) }
+    var rememberFormat by remember(videos) { mutableStateOf(false) }
+    val visible = plans.filter { filter == null || it.choice.isAudio == filter }
     val selected = selectDownloadPlan(visible, selectedId, saved)
+    val checking = inspected.size < videos.size
+    val failed = inspected.count { it.choices == null }
 
     Column(
         Modifier.fillMaxWidth().fillMaxHeight(SHEET_HEIGHT_FRACTION).padding(horizontal = 20.dp, vertical = 8.dp),
@@ -82,18 +89,33 @@ internal fun DownloadFormatSheetContent(
                 fontWeight = FontWeight.Bold,
             )
             preview()
-            FormatTabs(audio, onTabSelect = { tabIsAudio = it })
-            FormatStatus(visible, audio, inspected, videos.size)
-            FormatRows(visible, selected, onSelect = { selectedId = it.choice.id })
+            FormatTabs(filter, onTabSelect = { filter = it })
+            FormatStatus(visible, filter == true, inspected, videos.size)
+            FormatGroups(visible, selected, onSelect = { selectedId = it.choice.id })
+            if (!checking && failed > 0) {
+                OutlinedButton(onClick = {
+                    inspected = emptyList()
+                    revision++
+                }) {
+                    Text(stringResource(R.string.format_retry))
+                }
+            }
+            if (!checking) {
+                OutlinedButton(
+                    onClick = {
+                        inspected = emptyList()
+                        selectedId = null
+                        showAll = !showAll
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(if (showAll) R.string.format_fewer else R.string.format_more))
+                }
+            }
         }
         DownloadFormatActions(selected, videos.size, rememberFormat, { rememberFormat = it }, onConfirm)
     }
 }
-
-private fun defaultAudioTab(
-    saved: String?,
-    plans: List<DownloadFormatPlan>,
-): Boolean = DownloadFormatPreference.prefersAudio(saved) || (plans.isNotEmpty() && plans.all { it.choice.isAudio })
 
 private fun selectDownloadPlan(
     plans: List<DownloadFormatPlan>,
@@ -110,17 +132,22 @@ private fun selectDownloadPlan(
 @Suppress("FunctionNaming", "ktlint:standard:function-naming")
 @Composable
 private fun FormatTabs(
-    audio: Boolean,
-    onTabSelect: (Boolean) -> Unit,
+    filter: Boolean?,
+    onTabSelect: (Boolean?) -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(
-            selected = !audio,
+            selected = filter == null,
+            onClick = { onTabSelect(null) },
+            label = { Text(stringResource(R.string.format_all)) },
+        )
+        FilterChip(
+            selected = filter == false,
             onClick = { onTabSelect(false) },
             label = { Text(stringResource(R.string.format_video_type)) },
         )
         FilterChip(
-            selected = audio,
+            selected = filter == true,
             onClick = { onTabSelect(true) },
             label = { Text(stringResource(R.string.format_audio_type)) },
         )
@@ -155,6 +182,25 @@ private fun FormatStatus(
 
 @Suppress("FunctionNaming", "ktlint:standard:function-naming")
 @Composable
+private fun FormatGroups(
+    plans: List<DownloadFormatPlan>,
+    selected: DownloadFormatPlan?,
+    onSelect: (DownloadFormatPlan) -> Unit,
+) {
+    val audio = plans.filter { it.choice.isAudio }
+    val video = plans.filterNot { it.choice.isAudio }
+    if (audio.isNotEmpty()) {
+        Text(stringResource(R.string.format_music_section), color = TechMuted)
+        FormatRows(audio, selected, onSelect)
+    }
+    if (video.isNotEmpty()) {
+        Text(stringResource(R.string.format_video_section), color = TechMuted)
+        FormatRows(video, selected, onSelect)
+    }
+}
+
+@Suppress("FunctionNaming", "ktlint:standard:function-naming")
+@Composable
 private fun FormatRows(
     options: List<DownloadFormatPlan>,
     selected: DownloadFormatPlan?,
@@ -171,8 +217,16 @@ private fun FormatRows(
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RadioButton(selected = checked, onClick = null, modifier = Modifier.padding(end = 10.dp))
-            Text(plan.choice.label)
+            Icon(
+                if (plan.choice.isAudio) Icons.Outlined.MusicNote else Icons.Outlined.VideoLibrary,
+                contentDescription = null,
+                tint = TechMuted,
+                modifier = Modifier.padding(end = 10.dp),
+            )
+            val (title, size) = splitFormatLabel(plan.choice.label)
+            Text(title, modifier = Modifier.weight(1f))
+            if (size != null) Text(size, color = TechMuted)
+            RadioButton(selected = checked, onClick = null)
         }
     }
 }

@@ -261,7 +261,7 @@ class TikTokVideoSource(
                     e: Exception,
                 ) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
-                    throw readableError(e)
+                    throw readableError(e, video.url)
                 }
             val duration = video.durationSeconds.takeIf { it > 0 } ?: info.duration
             if (compact) {
@@ -347,7 +347,10 @@ class TikTokVideoSource(
                 }
 
             if (response.exitCode != 0) {
-                throw readableError(IllegalStateException(response.err.ifBlank { "El extractor rechazó la descarga." }))
+                throw readableError(
+                    IllegalStateException(response.err.ifBlank { "El extractor rechazó la descarga." }),
+                    video.url,
+                )
             }
             folder
                 .listFiles()
@@ -359,7 +362,11 @@ class TikTokVideoSource(
                 }?.maxByOrNull { it.length() } ?: throw IllegalStateException("No se encontró el archivo descargado.")
         }
 
-    private fun readableError(cause: Exception): IllegalStateException {
+    private fun readableError(
+        cause: Exception,
+        url: String? = null,
+    ): IllegalStateException {
+        val platform = downloadPlatformName(url)
         val detail = cause.message.orEmpty()
         // yt-dlp often writes warnings before the actual error. Do not mistake
         // "attempting impersonation" or an outdated-version warning for a fatal cause.
@@ -376,15 +383,15 @@ class TikTokVideoSource(
         val message =
             when {
                 fatal.contains("HTTP Error 429", ignoreCase = true) ->
-                    "TikTok limitó temporalmente las solicitudes (429). Espera unos minutos y reintenta."
+                    "$platform limitó temporalmente las solicitudes (429). Espera unos minutos y reintenta."
                 fatal.contains("HTTP Error 403", ignoreCase = true) ->
-                    "TikTok rechazó el acceso al archivo (403). Puede requerir sesión autorizada."
+                    "$platform rechazó el acceso al archivo (403). Puede requerir sesión autorizada."
                 fatal.contains("login", ignoreCase = true) ||
                     fatal.contains("private video", ignoreCase = true) ->
                     "El video requiere autenticación o no es público."
                 fatal.contains("Unable to extract webpage video data", ignoreCase = true) ||
                     fatal.contains("secondary user ID", ignoreCase = true) ->
-                    "TikTok cambió la respuesta del sitio. Actualiza yt-dlp y vuelve a intentar."
+                    "$platform cambió la respuesta del sitio. Revisa las actualizaciones y vuelve a intentar."
                 fatal.contains("impersonat", ignoreCase = true) &&
                     (
                         fatal.contains("required", ignoreCase = true) ||
