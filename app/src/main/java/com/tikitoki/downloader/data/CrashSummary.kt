@@ -16,7 +16,10 @@ internal object CrashSummary {
                 val name = "${frame.className}.${frame.methodName}".replace(safeName, "?").take(MAX_NAME_LENGTH)
                 "$name:${frame.lineNumber}"
             }
-        val errorType = error.javaClass.name.replace(safeName, "?").take(MAX_NAME_LENGTH)
+        val errorType =
+            error.javaClass.name
+                .replace(safeName, "?")
+                .take(MAX_NAME_LENGTH)
         return (listOf(errorType) + frames).joinToString("\n")
     }
 
