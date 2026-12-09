@@ -1,9 +1,9 @@
 # Estado técnico de referencia
 
-El proyecto es un módulo Android `:app`. La configuración observada en esta rama usa:
+El proyecto incluye el módulo Android `:app` y el módulo Kotlin `:core:security`. La configuración observada en esta rama usa:
 
 - Android Gradle Plugin 9.1.1, Kotlin 2.0.21, KSP 2.0.21-1.0.28, Gradle 9.3.1 y JDK 17.
-- `compileSdk` y `targetSdk` 36, `minSdk` 26, versión de aplicación 0.5.0 y `versionCode` 5.
+- `compileSdk` y `targetSdk` 36, `minSdk` 26, versión de aplicación 0.5.1 y `versionCode` 6. La fuente de versión es `gradle/libs.versions.toml`.
 - Room 2.7.2, WorkManager 2.12.0, Compose BOM 2024.12.01, Media3 1.5.1 y Coil 2.7.0.
 - youtubedl-android y FFmpeg 0.18.1, y NewPipeExtractor v0.27.1.
 - Existe configuración de Dependabot y documentos `LICENSE`, `NOTICE.md`, `PRIVACY.md` y `SECURITY.md`.
@@ -22,4 +22,4 @@ La base de datos está en versión 2 y tiene una migración 1→2. La exportaci�
 - Revisar licencias, SBOM y estado de seguridad de dependencias y binarios.
 - Comprobar timeout de servicios y comportamiento en Android 15/16.
 
-La actualización del extractor no tiene verificación criptográfica independiente en la aplicación; consulta `SECURITY.md` para sus limitaciones.
+El extractor instalado se verifica contra hashes SHA-256 aprobados en el código; las versiones desconocidas se rechazan y se intenta restaurar la versión anterior. Este control no sustituye la revisión independiente del origen antes de aprobar un nuevo hash; consulta `SECURITY.md`.
