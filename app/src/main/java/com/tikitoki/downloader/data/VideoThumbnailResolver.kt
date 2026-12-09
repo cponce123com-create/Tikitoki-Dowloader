@@ -1,8 +1,10 @@
 package com.tikitoki.downloader.data
 
 import android.content.Context
+import android.os.SystemClock
 import com.tikitoki.downloader.domain.ThumbnailUrls
 import com.yausername.youtubedl_android.YoutubeDL
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -23,9 +25,9 @@ class VideoThumbnailResolver(
     suspend fun resolve(video: VideoEntry): String? {
         if (!video.thumbnail.isNullOrBlank()) return video.thumbnail
         ThumbnailUrls.youtube(video.id, video.url)?.let { return it }
-        cache.get(video.url)?.let { return it.url }
+        cache.get(video.url)?.takeIf { it.isFresh() }?.let { return it.url }
         return slots.withPermit {
-            cache.get(video.url)?.let { return@withPermit it.url }
+            cache.get(video.url)?.takeIf { it.isFresh() }?.let { return@withPermit it.url }
             withContext(Dispatchers.IO) {
                 val result =
                     runCatching {
@@ -36,6 +38,8 @@ class VideoThumbnailResolver(
                             YoutubeDL.getInstance().init(appContext)
                             YoutubeDL.getInstance().getInfo(safeUrl).thumbnail
                         }
+                    }.onFailure {
+                        if (it is CancellationException) throw it
                     }.getOrNull()?.takeIf { it.startsWith("https://") }
                 cache.put(video.url, CachedThumbnail(result))
                 result
@@ -44,8 +48,12 @@ class VideoThumbnailResolver(
     }
 }
 
+private const val NEGATIVE_CACHE_TTL_MS = 60_000L
 private const val MAX_CACHED_THUMBNAILS = 512
 
 private data class CachedThumbnail(
     val url: String?,
-)
+    val createdAt: Long = SystemClock.elapsedRealtime(),
+) {
+    fun isFresh(): Boolean = url != null || SystemClock.elapsedRealtime() - createdAt < NEGATIVE_CACHE_TTL_MS
+}

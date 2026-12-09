@@ -155,7 +155,8 @@ internal fun RockolaScreen(
         openedList = null
     }
     LaunchedEffect(tab, search, openedList) { listScroll.scrollTo(0) }
-    LaunchedEffect(search) {
+    LaunchedEffect(search, localAudio) {
+        if (localAudio) return@LaunchedEffect
         loading = true
         message = ""
         results = emptyList()
@@ -189,98 +190,100 @@ internal fun RockolaScreen(
                 .padding(horizontal = 18.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            RockolaHeader()
+            RockolaHeader(localAudio)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 RockolaPill("YouTube", !localAudio) { localAudio = false }
                 RockolaPill("Música local", localAudio) { localAudio = true }
             }
             if (localAudio) {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                Column(
+                    if (compact) Modifier.fillMaxWidth() else Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                ) {
                     RockolaNativeAudio()
                 }
-            } else {
-            RockolaSearchField(query, { query = it }, ::submitSearch)
-            RockolaPlayer(
-                selection = selection,
-                hasNext = library.queue.any { it.rockolaVideoId() != null },
-                onNext = ::next,
-                onEnded = ::next,
-                onStarted = library::recordPlayed,
-                onRetry = { selection?.let { selection = it.copy(requestId = ++requestId) } },
-                onOpenInYouTube = { selection?.track?.let(onOpenYouTube) },
-                onFindAlternative = {
-                    selection?.track?.let { track ->
-                        query = listOfNotNull(track.title, track.uploader).joinToString(" ")
-                        submitSearch()
-                    }
-                },
-            )
-            RockolaTabs(tab, library.queue.size) { tab = it }
-            Column(
-                modifier = if (compact) Modifier.fillMaxWidth() else Modifier.weight(1f).verticalScroll(listScroll),
-            ) {
-                when (tab) {
-                    RockolaTab.EXPLORE -> {
-                        RockolaCategories(
-                            category = category,
-                            genre = genre,
-                            onCategory = {
-                                category = it
-                                genre = null
-                                query = ""
-                                search = RockolaSearch(it.query, search.revision + 1)
-                            },
-                            onGenre = {
-                                genre = it
-                                query = ""
-                                search = RockolaSearch("$it música popular", search.revision + 1)
-                            },
-                        )
-                        RockolaSearchResults(
-                            loading = loading,
-                            message = message,
-                            results = results,
-                            onRetry = { search = search.copy(revision = search.revision + 1) },
-                        ) { track ->
-                            RockolaTrackRow(track, thumbnailResolver, onPlay = { play(track) }) {
-                                RockolaAddButton(track, library, selection)
-                                RockolaMoreButton { popup = RockolaPopup.TrackActions(track) }
-                            }
+                } else {
+                RockolaSearchField(query, { query = it }, ::submitSearch)
+                RockolaPlayer(
+                    selection = selection,
+                    hasNext = library.queue.any { it.rockolaVideoId() != null },
+                    onNext = ::next,
+                    onEnded = ::next,
+                    onStarted = library::recordPlayed,
+                    onRetry = { selection?.let { selection = it.copy(requestId = ++requestId) } },
+                    onOpenInYouTube = { selection?.track?.let(onOpenYouTube) },
+                    onFindAlternative = {
+                        selection?.track?.let { track ->
+                            query = listOfNotNull(track.title, track.uploader).joinToString(" ")
+                            submitSearch()
                         }
-                    }
-                    RockolaTab.QUEUE -> {
-                        if (library.queue.isEmpty()) RockolaMessage("Agrega videos desde Explorar o Mis listas.")
-                        library.queue.forEachIndexed { index, track ->
-                            RockolaTrackRow(track, thumbnailResolver, onPlay = { play(track) }) {
-                                IconButton(onClick = { library.moveUp(track) }, enabled = index > 0) {
-                                    Icon(
-                                        Icons.Default.ExpandLess,
-                                        contentDescription = "Subir ${track.title}",
-                                        tint = if (index > 0) RockolaColors.Text else RockolaColors.Edge,
-                                    )
-                                }
-                                IconButton(onClick = { library.remove(track) }) {
-                                    Icon(
-                                        Icons.Default.Close,
-                                        contentDescription = "Quitar ${track.title}",
-                                        tint = RockolaColors.Muted,
-                                    )
+                    },
+                )
+                RockolaTabs(tab, library.queue.size) { tab = it }
+                Column(
+                    modifier = if (compact) Modifier.fillMaxWidth() else Modifier.weight(1f).verticalScroll(listScroll),
+                ) {
+                    when (tab) {
+                        RockolaTab.EXPLORE -> {
+                            RockolaCategories(
+                                category = category,
+                                genre = genre,
+                                onCategory = {
+                                    category = it
+                                    genre = null
+                                    query = ""
+                                    search = RockolaSearch(it.query, search.revision + 1)
+                                },
+                                onGenre = {
+                                    genre = it
+                                    query = ""
+                                    search = RockolaSearch("$it música popular", search.revision + 1)
+                                },
+                            )
+                            RockolaSearchResults(
+                                loading = loading,
+                                message = message,
+                                results = results,
+                                onRetry = { search = search.copy(revision = search.revision + 1) },
+                            ) { track ->
+                                RockolaTrackRow(track, thumbnailResolver, onPlay = { play(track) }) {
+                                    RockolaAddButton(track, library, selection)
+                                    RockolaMoreButton { popup = RockolaPopup.TrackActions(track) }
                                 }
                             }
                         }
-                    }
-                    RockolaTab.LISTS -> {
-                        RockolaLists(library, openedList, { openedList = it }) { track ->
-                            RockolaTrackRow(track, thumbnailResolver, onPlay = { play(track) }) {
-                                RockolaAddButton(track, library, selection)
-                                RockolaMoreButton { popup = RockolaPopup.TrackActions(track) }
+                        RockolaTab.QUEUE -> {
+                            if (library.queue.isEmpty()) RockolaMessage("Agrega videos desde Explorar o Mis listas.")
+                            library.queue.forEachIndexed { index, track ->
+                                RockolaTrackRow(track, thumbnailResolver, onPlay = { play(track) }) {
+                                    IconButton(onClick = { library.moveUp(track) }, enabled = index > 0) {
+                                        Icon(
+                                            Icons.Default.ExpandLess,
+                                            contentDescription = "Subir ${track.title}",
+                                            tint = if (index > 0) RockolaColors.Text else RockolaColors.Edge,
+                                        )
+                                    }
+                                    IconButton(onClick = { library.remove(track) }) {
+                                        Icon(
+                                            Icons.Default.Close,
+                                            contentDescription = "Quitar ${track.title}",
+                                            tint = RockolaColors.Muted,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        RockolaTab.LISTS -> {
+                            RockolaLists(library, openedList, { openedList = it }) { track ->
+                                RockolaTrackRow(track, thumbnailResolver, onPlay = { play(track) }) {
+                                    RockolaAddButton(track, library, selection)
+                                    RockolaMoreButton { popup = RockolaPopup.TrackActions(track) }
+                                }
                             }
                         }
                     }
                 }
             }
         }
-    }
     }
 
     RockolaDialogs(
@@ -308,7 +311,7 @@ private suspend fun findRockolaVideos(
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
-private fun RockolaHeader() {
+private fun RockolaHeader(localAudio: Boolean) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(40.dp).background(RockolaColors.Green, RoundedCornerShape(12.dp)),
@@ -331,7 +334,12 @@ private fun RockolaHeader() {
                 modifier = Modifier.size(13.dp),
             )
         }
-        Text("YouTube", Modifier.padding(start = 6.dp), color = RockolaColors.Muted, fontSize = 12.sp)
+        Text(
+            if (localAudio) "Local" else "YouTube",
+            Modifier.padding(start = 6.dp),
+            color = RockolaColors.Muted,
+            fontSize = 12.sp,
+        )
     }
 }
 
