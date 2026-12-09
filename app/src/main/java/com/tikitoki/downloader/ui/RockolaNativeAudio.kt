@@ -2,12 +2,15 @@ package com.tikitoki.downloader.ui
 
 import android.media.audiofx.Equalizer
 import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaMetadata
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
@@ -17,7 +20,10 @@ import androidx.media3.exoplayer.ExoPlayer
 @Composable
 internal fun RockolaNativeAudio() {
     val context = LocalContext.current
-    val player = remember(context) { ExoPlayer.Builder(context).build() }
+    val player = remember(context) { ExoPlayer.Builder(context).build().apply {
+        setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
+        setHandleAudioBecomingNoisy(true)
+    } }
     var playing by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("Selecciona música del teléfono") }
     var error by remember { mutableStateOf("") }
@@ -42,7 +48,7 @@ internal fun RockolaNativeAudio() {
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                title = mediaItem?.localConfiguration?.uri?.lastPathSegment ?: "Sin canción"
+                title = mediaItem?.mediaMetadata?.title?.toString() ?: "Sin canción"
             }
             override fun onPlayerError(exception: androidx.media3.common.PlaybackException) {
                 error = "No se pudo reproducir este archivo."
@@ -66,7 +72,14 @@ internal fun RockolaNativeAudio() {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
         if (uris.isNotEmpty()) {
             error = ""
-            player.setMediaItems(uris.map { MediaItem.fromUri(it) })
+            player.setMediaItems(uris.distinct().map { uri ->
+                val name = runCatching {
+                    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getString(0) else null
+                    }
+                }.getOrNull() ?: "Archivo de audio"
+                MediaItem.Builder().setUri(uri).setMediaMetadata(MediaMetadata.Builder().setTitle(name).build()).build()
+            })
             player.prepare()
             player.play()
         }
@@ -78,7 +91,7 @@ internal fun RockolaNativeAudio() {
             Button(onClick = { if (player.isPlaying) player.pause() else player.play() }, enabled = player.mediaItemCount > 0) {
                 Text(if (playing) "Pausar" else "Reproducir")
             }
-            Button(onClick = { player.seekToNextMediaItem() }, enabled = player.mediaItemCount > 1) { Text("Siguiente") }
+            Button(onClick = { player.seekToNextMediaItem() }, enabled = player.hasNextMediaItem()) { Text("Siguiente") }
         }
         if (error.isNotEmpty()) Text(error, color = RockolaColors.Text)
         val effect = equalizer
