@@ -114,6 +114,7 @@ internal fun RockolaScreen(
     val focusManager = LocalFocusManager.current
     val outerScroll = rememberScrollState()
     val listScroll = rememberScrollState()
+    var localAudio by remember { mutableStateOf(false) }
     var tab by remember { mutableStateOf(RockolaTab.EXPLORE) }
     var category by remember { mutableStateOf(RockolaCategory.ALL) }
     var genre by remember { mutableStateOf<String?>(null) }
@@ -189,6 +190,15 @@ internal fun RockolaScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             RockolaHeader()
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RockolaPill("YouTube", !localAudio) { localAudio = false }
+                RockolaPill("Música local", localAudio) { localAudio = true }
+            }
+            if (localAudio) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    RockolaNativeAudio()
+                }
+            } else {
             RockolaSearchField(query, { query = it }, ::submitSearch)
             RockolaPlayer(
                 selection = selection,
@@ -270,6 +280,7 @@ internal fun RockolaScreen(
                 }
             }
         }
+    }
     }
 
     RockolaDialogs(
