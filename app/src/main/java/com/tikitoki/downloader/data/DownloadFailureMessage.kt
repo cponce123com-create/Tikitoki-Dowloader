@@ -6,6 +6,7 @@ import java.util.Locale
 internal fun downloadFailureMessage(error: String?): String {
     val detail = error.orEmpty().lowercase(Locale.ROOT)
     fun containsAny(vararg terms: String): Boolean = terms.any(detail::contains)
+
     return when {
         containsAny("429", "too many requests", "limitó temporalmente") ->
             "El sitio limitó las solicitudes. Espera unos minutos y reintenta."

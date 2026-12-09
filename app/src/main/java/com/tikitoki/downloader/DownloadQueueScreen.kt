@@ -55,19 +55,13 @@ internal fun DownloadQueueScreen(
                 }
             }
     val failed = records.filter { it.status == DownloadState.FAILED }
+    val background = if (themeChoice == "Negro AMOLED") Color.Black else TechBackground
     LazyColumn(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(
-                    if (themeChoice ==
-                        "Negro AMOLED"
-                    ) {
-                        Color.Black
-                    } else {
-                        TechBackground
-                    },
-                ).padding(insets)
+                .background(background)
+                .padding(insets)
                 .consumeWindowInsets(insets),
         contentPadding =
             androidx.compose.foundation.layout
