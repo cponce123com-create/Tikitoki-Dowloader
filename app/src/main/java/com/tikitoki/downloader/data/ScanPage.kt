@@ -12,3 +12,17 @@ internal fun scanPageState(page: ScanPage, pageSize: Int, freshCount: Int): Scan
     page.rawCount < pageSize -> ScanPageState.END
     else -> ScanPageState.CONTINUE
 }
+
+/** Distinguish repeated valid entries from entries that could not be parsed. */
+internal fun scanPageFromParsed(
+    parsed: List<VideoEntry>,
+    rawCount: Int,
+    extractorFailed: Boolean,
+    profileImage: String?,
+): ScanPage =
+    ScanPage(
+        items = parsed.distinctBy { it.url },
+        rawCount = rawCount,
+        incomplete = extractorFailed || parsed.size < rawCount,
+        profileImage = profileImage,
+    )

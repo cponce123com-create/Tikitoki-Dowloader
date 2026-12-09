@@ -176,16 +176,13 @@ class UniversalMediaSource(
                         entries.optJSONObject(i)?.let { parseEntry(it, link)?.let(results::add) }
                     }
                 }
-                val distinct = results.distinctBy { it.url }
                 val rawCount = entries?.length() ?: 1
-                val incomplete =
-                    response.exitCode != 0 ||
-                        response.err.contains("ERROR:", ignoreCase = true) ||
-                        distinct.size < rawCount
+                val extractorFailed =
+                    response.exitCode != 0 || response.err.contains("ERROR:", ignoreCase = true)
                 val avatar =
                     listOf("uploader_thumbnail", "channel_thumbnail", "avatar")
                         .firstNotNullOfOrNull { key -> root.optString(key).takeIf { it.startsWith("https://") } }
-                ScanPage(distinct, rawCount, incomplete, avatar)
+                scanPageFromParsed(results, rawCount, extractorFailed, avatar)
             }
         }
 
