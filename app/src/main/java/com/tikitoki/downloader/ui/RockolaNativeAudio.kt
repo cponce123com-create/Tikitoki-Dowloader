@@ -36,20 +36,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun RockolaNativeAudio() {
     val context = LocalContext.current
-    val player =
-        remember(context) {
-            ExoPlayer.Builder(context).build().apply {
-                setAudioAttributes(
-                    AudioAttributes
-                        .Builder()
-                        .setUsage(C.USAGE_MEDIA)
-                        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                        .build(),
-                    true,
-                )
-                setHandleAudioBecomingNoisy(true)
-            }
-        }
+    val player = rememberNativeAudioPlayer(context)
     val scope = rememberCoroutineScope()
     var importing by remember { mutableStateOf(false) }
     var playing by remember { mutableStateOf(false) }
@@ -143,6 +130,19 @@ internal fun RockolaNativeAudio() {
     )
 }
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+@Composable
+private fun rememberNativeAudioPlayer(context: Context): ExoPlayer =
+    remember(context) {
+        ExoPlayer.Builder(context).build().apply {
+            setAudioAttributes(
+                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
+                true,
+            )
+            setHandleAudioBecomingNoisy(true)
+        }
+    }
+
 @Suppress("ktlint:standard:function-naming", "LongParameterList")
 @Composable
 private fun NativeAudioControls(
@@ -170,21 +170,30 @@ private fun NativeAudioControls(
             }, enabled = player.mediaItemCount > 0) {
                 Text(if (playing) "Pausar" else "Reproducir")
             }
-            Button(onClick = { player.seekToNextMediaItem() }, enabled = player.hasNextMediaItem()) { Text("Siguiente") }
+            Button(onClick = { player.seekToNextMediaItem() }, enabled = player.hasNextMediaItem()) {
+                Text("Siguiente")
+            }
         }
         if (error.isNotEmpty()) Text(error, color = RockolaColors.Text)
         EqualizerControls(equalizer, levels, onLevelsChanged)
     }
 }
 
-private fun audioItem(context: Context, uri: Uri): MediaItem {
+private fun audioItem(
+    context: Context,
+    uri: Uri,
+): MediaItem {
     val name =
         runCatching {
             context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) cursor.getString(0) else null
             }
         }.getOrNull() ?: "Archivo de audio"
-    return MediaItem.Builder().setUri(uri).setMediaMetadata(MediaMetadata.Builder().setTitle(name).build()).build()
+    return MediaItem
+        .Builder()
+        .setUri(uri)
+        .setMediaMetadata(MediaMetadata.Builder().setTitle(name).build())
+        .build()
 }
 
 @Suppress("ktlint:standard:function-naming")
