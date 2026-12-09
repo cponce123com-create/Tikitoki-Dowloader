@@ -185,6 +185,7 @@ internal fun AppDialogs(
                         SummaryTile("Éxitos", batch.completed, Modifier.weight(1f))
                         SummaryTile("Errores", batch.failed, Modifier.weight(1f))
                     }
+                    BatchFailureHint(batch.failed)
                     if (batch.cancelled > 0) {
                         Text(
                             "Cancelados: ${batch.cancelled}",

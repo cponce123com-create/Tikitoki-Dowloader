@@ -33,6 +33,8 @@ internal object ExtractorVerifier {
         mapOf(
             // youtubedl-android 0.18.1 / library AAR res/raw/ytdlp
             "2025.11.12" to "89a0d9058ea9018e380b7771898ff46e393a1986dcd13fef331693c87ce1fca4",
+            // Official yt-dlp 2026.12.06 release asset named yt-dlp.
+            "2026.12.06" to "72dc239eb5d7706361f166198753981d5353ef2d44672d0a5034a57ce595b26d",
         )
 
     /**

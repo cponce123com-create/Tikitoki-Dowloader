@@ -41,6 +41,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         sharedLink = receivedText(intent)
         ExtractorUpdateWorker.schedule(applicationContext)
+        ExtractorUpdateWorker.updateNow(applicationContext)
         ProfileMonitor.schedule(applicationContext)
         lifecycleScope.launch {
             val pending =
