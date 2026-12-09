@@ -130,9 +130,35 @@ internal fun RockolaNativeAudio() {
                 }
             }
         }
+    NativeAudioControls(
+        player = player,
+        title = title,
+        error = error,
+        importing = importing,
+        playing = playing,
+        equalizer = equalizer,
+        levels = levels,
+        onOpen = { picker.launch(arrayOf("audio/*")) },
+        onLevelsChanged = { levels = it },
+    )
+}
+
+@Suppress("ktlint:standard:function-naming", "LongParameterList")
+@Composable
+private fun NativeAudioControls(
+    player: ExoPlayer,
+    title: String,
+    error: String,
+    importing: Boolean,
+    playing: Boolean,
+    equalizer: Equalizer?,
+    levels: List<Short>,
+    onOpen: () -> Unit,
+    onLevelsChanged: (List<Short>) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, color = RockolaColors.Text)
-        Button(onClick = { picker.launch(arrayOf("audio/*")) }, enabled = !importing) { Text("Abrir música local") }
+        Button(onClick = onOpen, enabled = !importing) { Text("Abrir música local") }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
                 if (player.playWhenReady && player.playbackState != Player.STATE_ENDED) {
@@ -147,10 +173,9 @@ internal fun RockolaNativeAudio() {
             Button(onClick = { player.seekToNextMediaItem() }, enabled = player.hasNextMediaItem()) { Text("Siguiente") }
         }
         if (error.isNotEmpty()) Text(error, color = RockolaColors.Text)
-        EqualizerControls(equalizer, levels) { levels = it }
+        EqualizerControls(equalizer, levels, onLevelsChanged)
     }
 }
-
 
 private fun audioItem(context: Context, uri: Uri): MediaItem {
     val name =
