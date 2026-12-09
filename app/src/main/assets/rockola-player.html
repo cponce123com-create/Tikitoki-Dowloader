@@ -22,6 +22,8 @@
     let started = false;
     let active = false;
     let appliedRequest;
+    let retryCount = 0;
+    let retryTimer;
 
     function applyTarget() {
         if (!ready || !active || !target || target.requestId === appliedRequest) return;
@@ -30,6 +32,8 @@
     }
 
     function rockolaLoad(videoId, requestId) {
+        clearTimeout(retryTimer);
+        retryCount = 0;
         target = { videoId, requestId };
         failed = false;
         errorCode = 0;
@@ -49,14 +53,28 @@
                     ready = true;
                     applyTarget();
                 },
-                onError: function (event) { errorCode = event.data; failed = true; },
+                onError: function (event) {
+                    errorCode = event.data;
+                    if (errorCode === 5 && retryCount < 1 && target && active) {
+                        retryCount++;
+                        const request = target.requestId;
+                        retryTimer = setTimeout(function () {
+                            if (active && target && target.requestId === request) {
+                                appliedRequest = undefined;
+                                applyTarget();
+                            }
+                        }, 800);
+                    } else {
+                        failed = true;
+                    }
+                },
                 onAutoplayBlocked: function () { autoplayBlocked = true; }
             }
         });
     }
 
     function rockolaToggle() {
-        if (!ready) return;
+        if (!ready || !active || failed) return;
         if (player.getPlayerState() === YT.PlayerState.PLAYING) {
             player.pauseVideo();
         } else {
@@ -75,7 +93,7 @@
     }
 
     function rockolaSeek(seconds) {
-        if (ready) player.seekTo(seconds, true);
+        if (ready && active && !failed && Number.isFinite(seconds)) player.seekTo(Math.max(0, seconds), true);
     }
 
     function rockolaRead() {
