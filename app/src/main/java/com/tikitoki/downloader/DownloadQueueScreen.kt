@@ -40,6 +40,7 @@ internal fun DownloadQueueScreen(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onCancel: (String) -> Unit,
+    onRetryFailed: () -> Unit,
 ) {
     val queue =
         records
@@ -53,6 +54,7 @@ internal fun DownloadQueueScreen(
                     2
                 }
             }
+    val failed = records.filter { it.status == DownloadState.FAILED }
     val active = queue.count { it.status == DownloadState.DOWNLOADING || it.status == DownloadState.QUEUED }
     val paused = queue.count { it.status == DownloadState.PAUSED }
     LazyColumn(
@@ -97,6 +99,24 @@ internal fun DownloadQueueScreen(
         items(queue, key = { it.videoId }) { record ->
             DownloadHistoryCard(record, resolver = thumbnailResolver, speed = downloadSpeeds[record.videoId], onDelete = {
             }, onCancel = { onCancel(record.videoId) }, onOpen = {})
+        }
+        if (failed.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Descargas fallidas (${failed.size})", style = MaterialTheme.typography.titleMedium)
+                    Button(onClick = onRetryFailed) { Text("Reintentar fallidas") }
+                }
+            }
+            items(failed, key = { "failed:${it.videoId}" }) { record ->
+                DownloadHistoryCard(
+                    record,
+                    resolver = thumbnailResolver,
+                    speed = null,
+                    onDelete = {},
+                    onCancel = {},
+                    onOpen = {},
+                )
+            }
         }
     }
 }
