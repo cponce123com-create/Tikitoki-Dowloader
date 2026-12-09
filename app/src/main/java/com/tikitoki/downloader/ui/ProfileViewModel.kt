@@ -243,5 +243,3 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         mutableState.value = ProfileUiState(error = message)
     }
 }
-
-
