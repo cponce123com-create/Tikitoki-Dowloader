@@ -216,7 +216,10 @@ class DownloadWorker(
                     },
                     discard = { uri ->
                         if (deleteSavedFile(applicationContext, uri) == DeleteCompletedResult.FAILED) {
-                            DiagnosticHistory.record(applicationContext, "No se pudo eliminar un archivo incompleto de la cola")
+                            DiagnosticHistory.record(
+                                applicationContext,
+                                "No se pudo eliminar un archivo incompleto de la cola",
+                            )
                         }
                     },
                 )
