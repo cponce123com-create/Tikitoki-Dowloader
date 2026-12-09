@@ -40,7 +40,8 @@ class VideoThumbnailResolver(
                         }
                     }.onFailure {
                         if (it is CancellationException) throw it
-                    }.getOrNull()?.takeIf { it.startsWith("https://") }
+                    }.getOrNull()
+                        ?.takeIf { it.startsWith("https://") }
                 cache.put(video.url, CachedThumbnail(result))
                 result
             }

@@ -6,8 +6,8 @@ import android.view.View
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,15 +42,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import coil.compose.AsyncImage
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,6 +58,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import coil.compose.AsyncImage
 import com.tikitoki.downloader.data.VideoEntry
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -73,6 +73,18 @@ private const val YOUTUBE_PLAYING = 1
 private const val YOUTUBE_PAUSED = 2
 private const val YOUTUBE_ENDED = 0
 private const val SECONDS_PER_MINUTE = 60
+private const val YOUTUBE_ERROR_EMBED_RESTRICTED = 101
+private const val YOUTUBE_ERROR_EMBED_RESTRICTED_ALT = 150
+private const val YOUTUBE_ERROR_NOT_FOUND = 100
+private const val ANIMATION_FRAME_MS = 80L
+private const val ANIMATION_FRAMES = 60
+private const val ANIMATION_BARS = 15
+private const val ANIMATION_MIN_HEIGHT = 0.25f
+private const val ANIMATION_HEIGHT_RANGE = 0.75f
+private const val ANIMATION_PHASE_SHIFT = 3
+private const val ANIMATION_PHASE_SCALE = 0.25
+private const val ANIMATION_BAR_WIDTH = 0.55f
+private const val ANIMATION_CORNER_DIVISOR = 4
 
 private val youtubeVideoIdPattern = Regex("[A-Za-z0-9_-]{11}")
 
@@ -96,6 +108,7 @@ private data class PlayerReading(
 ) {
     val isPlaying get() = phase == YOUTUBE_PLAYING
     val isEnded get() = phase == YOUTUBE_ENDED
+    val isActiveOrPaused get() = isPlaying || autoplayBlocked || phase == YOUTUBE_PAUSED
 
     val label: String
         get() =
@@ -105,6 +118,21 @@ private data class PlayerReading(
                 phase == YOUTUBE_PAUSED || autoplayBlocked -> "En pausa"
                 else -> "Cargando video…"
             }
+
+    companion object {
+        fun playerStatus(
+            failed: Boolean,
+            reading: PlayerReading?,
+        ): String =
+            when {
+                failed && reading?.errorCode in
+                    listOf(YOUTUBE_ERROR_EMBED_RESTRICTED, YOUTUBE_ERROR_EMBED_RESTRICTED_ALT) ->
+                    "YouTube restringe la reproducción integrada"
+                failed && reading?.errorCode == YOUTUBE_ERROR_NOT_FOUND -> "Video eliminado o privado"
+                failed -> "No se pudo iniciar el video"
+                else -> reading?.label ?: "Cargando video…"
+            }
+    }
 }
 
 @Suppress("ktlint:standard:function-naming", "LongMethod", "LongParameterList")
@@ -141,11 +169,11 @@ internal fun RockolaPlayer(
                 view.read { current ->
                     if (current?.requestId == target.requestId) {
                         reading = current
-                        if (current.isPlaying || current.autoplayBlocked || current.phase == YOUTUBE_PAUSED) timedOut = false
+                        if (current.isActiveOrPaused) timedOut = false
                     }
                 }
                 val current = reading
-                if (current?.isPlaying == true || current?.phase == YOUTUBE_PAUSED || current?.autoplayBlocked == true) {
+                if (current?.isActiveOrPaused == true) {
                     pollsUntilReady = PLAYER_TIMEOUT_POLLS
                 } else if (current?.isEnded != true && pollsUntilReady-- <= 0) {
                     timedOut = true
@@ -188,7 +216,6 @@ internal fun RockolaPlayer(
                     TextButton(onClick = onOpenInYouTube) { Text("Abrir en YouTube", color = RockolaColors.Green) }
                 }
                 TextButton(onClick = onFindAlternative) { Text("Buscar otra versión", color = RockolaColors.Green) }
-
             }
         }
     }
@@ -227,7 +254,12 @@ private fun RockolaVideoSurface(
                 )
                 if (failed || loading) {
                     RockolaPlayerPlaceholder()
-                    AsyncImage(model = selection.track.thumbnail, contentDescription = selection.track.title, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                    AsyncImage(
+                        model = selection.track.thumbnail,
+                        contentDescription = selection.track.title,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit,
+                    )
                     if (loading && !failed) RockolaLoadingBars(Modifier.align(Alignment.BottomCenter).padding(12.dp))
                 }
             }
@@ -297,12 +329,7 @@ private fun RockolaPlayerControls(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (track != null) {
-                    val status = when {
-                        failed && reading?.errorCode in listOf(101, 150) -> "YouTube restringe la reproducción integrada"
-                        failed && reading?.errorCode == 100 -> "Video eliminado o privado"
-                        failed -> "No se pudo iniciar el video"
-                        else -> reading?.label ?: "Cargando video…"
-                    }
+                    val status = PlayerReading.playerStatus(failed, reading)
                     Text(
                         listOfNotNull(track.uploader, status).joinToString(" · "),
                         color = RockolaColors.Muted,
@@ -465,21 +492,32 @@ private fun decodeReading(value: String): PlayerReading? =
         null
     }
 
+@Suppress("ktlint:standard:function-naming")
 @Composable
 private fun RockolaLoadingBars(modifier: Modifier = Modifier) {
     var frame by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) {
         while (true) {
-            delay(80)
-            frame = (frame + 1) % 60
+            delay(ANIMATION_FRAME_MS)
+            frame = (frame + 1) % ANIMATION_FRAMES
         }
     }
     Canvas(modifier.size(width = 112.dp, height = 28.dp)) {
-        val step = size.width / 15f
-        repeat(15) { index ->
-            val fraction = 0.25f + 0.75f * kotlin.math.abs(kotlin.math.sin((frame + index * 3) * 0.25)).toFloat()
+        val step = size.width / ANIMATION_BARS
+        repeat(ANIMATION_BARS) { index ->
+            val phase = (frame + index * ANIMATION_PHASE_SHIFT) * ANIMATION_PHASE_SCALE
+            val fraction =
+                ANIMATION_MIN_HEIGHT + ANIMATION_HEIGHT_RANGE * kotlin.math.abs(kotlin.math.sin(phase)).toFloat()
             val height = size.height * fraction
-            drawRoundRect(color = RockolaColors.Green, topLeft = Offset(index * step, (size.height - height) / 2), size = Size(step * 0.55f, height), cornerRadius = CornerRadius(step / 4))
+            drawRoundRect(
+                color = RockolaColors.Green,
+                topLeft = Offset(index * step, (size.height - height) / 2),
+                size = Size(step * ANIMATION_BAR_WIDTH, height),
+                cornerRadius =
+                    CornerRadius(
+                        step / ANIMATION_CORNER_DIVISOR,
+                    ),
+            )
         }
     }
 }
