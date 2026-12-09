@@ -44,12 +44,15 @@ import com.tikitoki.downloader.data.DownloadRecord
 import com.tikitoki.downloader.data.DownloadSelection
 import com.tikitoki.downloader.data.DownloadSettings
 import com.tikitoki.downloader.data.DownloadTelemetry
+import com.tikitoki.downloader.data.MediaFileUnavailableException
 import com.tikitoki.downloader.data.ProfileAvatarResolver
 import com.tikitoki.downloader.data.ProfileMonitor
 import com.tikitoki.downloader.data.TikTokVideoSource
 import com.tikitoki.downloader.data.UniversalMediaSource
 import com.tikitoki.downloader.data.VideoEntry
 import com.tikitoki.downloader.data.VideoThumbnailResolver
+import com.tikitoki.downloader.data.canReadMediaFile
+import com.tikitoki.downloader.data.mediaAccessErrorMessage
 import com.tikitoki.downloader.data.rethrowIfFatal
 import com.tikitoki.downloader.domain.DownloadFormatPreference
 import com.tikitoki.downloader.domain.FacebookPhotoLinks
@@ -286,8 +289,8 @@ internal fun AppContent(
                     val uri = Uri.parse(saved)
                     val (mime, name) =
                         withContext(Dispatchers.IO) {
-                            if (!com.tikitoki.downloader.data.canReadMediaFile(context, uri)) {
-                                throw com.tikitoki.downloader.data.MediaFileUnavailableException()
+                            if (!canReadMediaFile(context, uri)) {
+                                throw MediaFileUnavailableException()
                             }
                             if (uri.scheme == "content") {
                                 val type = runCatching { context.contentResolver.getType(uri) }.getOrNull()
@@ -323,7 +326,7 @@ internal fun AppContent(
                 } catch (e: Exception) {
                     rethrowIfFatal(e)
                     runCatching { DiagnosticHistory.record(context, e.message) }
-                    message = com.tikitoki.downloader.data.mediaAccessErrorMessage(e)
+                    message = mediaAccessErrorMessage(e)
                 }
             }
         }
