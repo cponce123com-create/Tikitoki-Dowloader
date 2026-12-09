@@ -73,18 +73,20 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun inspect(url: String, forceRefresh: Boolean = false) {
-        reset()
         val media = MediaLinkParser.parse(url)
         if (media == null) {
-            mutableState.value = ProfileUiState(error = getApplication<Application>().getString(R.string.media_invalid_link))
+            rejectInvalid(getApplication<Application>().getString(R.string.media_invalid_link))
             return
         }
         val parsed = TikTokLinkParser.parse(url)
         if (media.platform == MediaPlatform.TIKTOK && parsed !is LinkParseResult.Success) {
-            mutableState.value = ProfileUiState(error = (parsed as LinkParseResult.Error).message)
+            rejectInvalid((parsed as LinkParseResult.Error).message)
             return
         }
         val token = ++generation
+        inspectionJob?.cancel()
+        paginationJob?.cancel()
+        avatarJob?.cancel()
         activeLink = media
         nextScanPage = 1
         retryingPartial = false
@@ -234,6 +236,11 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         nextScanPage = 1
         retryingPartial = false
         mutableState.value = ProfileUiState()
+    }
+
+    private fun rejectInvalid(message: String) {
+        reset()
+        mutableState.value = ProfileUiState(error = message)
     }
 }
 
