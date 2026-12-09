@@ -78,7 +78,7 @@ object DownloadQueue {
                                     )
                                 }
                             }
-                        val duplicates = safe.size - records.size
+                        val duplicates = selections.size - records.size
                         if (records.isNotEmpty()) {
                             dao.upsertAll(records)
                             val batchId =
@@ -98,12 +98,14 @@ object DownloadQueue {
 
     /** Preserve history on permission or provider errors; remove it if the file is already gone. */
     suspend fun deleteCompleted(context: Context, id: String): DeleteCompletedResult = withContext(Dispatchers.IO) {
-        val dao = DownloadDatabase.get(context).downloads()
-        val record = dao.find(id) ?: return@withContext DeleteCompletedResult.FAILED
-        if (record.status != DownloadState.COMPLETED) return@withContext DeleteCompletedResult.FAILED
-        val outcome = deleteSavedFile(context, record.savedUri?.let(Uri::parse))
-        if (outcome != DeleteCompletedResult.FAILED && dao.deleteCompleted(id) == 0)
-            DeleteCompletedResult.FAILED else outcome
+        mutationLock.withLock {
+            val dao = DownloadDatabase.get(context).downloads()
+            val record = dao.find(id) ?: return@withLock DeleteCompletedResult.FAILED
+            if (record.status != DownloadState.COMPLETED) return@withLock DeleteCompletedResult.FAILED
+            val outcome = deleteSavedFile(context, record.savedUri?.let(Uri::parse))
+            if (outcome != DeleteCompletedResult.FAILED && dao.deleteCompleted(id) == 0)
+                DeleteCompletedResult.FAILED else outcome
+        }
     }
 
     fun start(context: Context) {
@@ -168,13 +170,15 @@ object DownloadQueue {
     } }
 
     suspend fun cancel(context: Context, id: String) = withContext(Dispatchers.IO) {
-        val dao = DownloadDatabase.get(context).downloads()
-        val batches = dao.pendingBatchIds(id)
-        if (dao.markCancelled(id) > 0) {
-            runCatching { TikTokVideoSource(context.applicationContext).cancel(id) }
-            if (id !in ActiveDownloadProcesses.ids)
-                runCatching { clearVideoTemporaryFiles(safeTemporaryDirectory(context.cacheDir), id) }
-            runCatching { CompletionNotifier.notifyFinished(context, batches) }
+        mutationLock.withLock {
+            val dao = DownloadDatabase.get(context).downloads()
+            val batches = dao.pendingBatchIds(id)
+            if (dao.markCancelled(id) > 0) {
+                runCatching { TikTokVideoSource(context.applicationContext).cancel(id) }
+                if (id !in ActiveDownloadProcesses.ids)
+                    runCatching { clearVideoTemporaryFiles(safeTemporaryDirectory(context.cacheDir), id) }
+                runCatching { CompletionNotifier.notifyFinished(context, batches) }
+            }
         }
     }
 }
