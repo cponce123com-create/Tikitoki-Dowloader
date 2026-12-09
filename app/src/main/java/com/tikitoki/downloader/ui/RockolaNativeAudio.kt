@@ -2,24 +2,35 @@ package com.tikitoki.downloader.ui
 
 import android.media.audiofx.Equalizer
 import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Button
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import android.provider.OpenableColumns
-import androidx.media3.common.AudioAttributes
-import androidx.media3.common.C
-import androidx.media3.common.MediaMetadata
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 internal fun RockolaNativeAudio() {
     val context = LocalContext.current
@@ -101,7 +112,12 @@ internal fun RockolaNativeAudio() {
         Text(title, color = RockolaColors.Text)
         Button(onClick = { picker.launch(arrayOf("audio/*")) }, enabled = !importing) { Text("Abrir música local") }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { if (player.playWhenReady) player.pause() else { if (player.playbackState == Player.STATE_ENDED) player.seekToDefaultPosition(); player.play() } }, enabled = player.mediaItemCount > 0) {
+            Button(onClick = { if (player.playWhenReady && player.playbackState != Player.STATE_ENDED) {
+                    player.pause()
+                } else {
+                    if (player.playbackState == Player.STATE_ENDED) player.seekToDefaultPosition()
+                    player.play()
+                } }, enabled = player.mediaItemCount > 0) {
                 Text(if (playing) "Pausar" else "Reproducir")
             }
             Button(onClick = { player.seekToNextMediaItem() }, enabled = player.hasNextMediaItem()) { Text("Siguiente") }
