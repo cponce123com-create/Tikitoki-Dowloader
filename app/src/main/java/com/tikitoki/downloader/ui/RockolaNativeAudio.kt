@@ -72,6 +72,7 @@ internal fun RockolaNativeAudio() {
                     reason: Int,
                 ) {
                     title = mediaItem?.mediaMetadata?.title?.toString() ?: "Sin canción"
+                    if (mediaItem != null) error = ""
                 }
 
                 override fun onPlayerError(exception: androidx.media3.common.PlaybackException) {
@@ -160,6 +161,7 @@ private fun NativeAudioControls(
     onOpen: () -> Unit,
     onLevelsChanged: (List<Short>) -> Unit,
 ) {
+    val hasNext = rememberHasNextMediaItem(player)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, color = RockolaColors.Text)
         Button(onClick = onOpen, enabled = !importing) { Text("Abrir música local") }
@@ -174,7 +176,7 @@ private fun NativeAudioControls(
             }, enabled = player.mediaItemCount > 0) {
                 Text(if (playing) "Pausar" else "Reproducir")
             }
-            Button(onClick = { player.seekToNextMediaItem() }, enabled = player.hasNextMediaItem()) {
+            Button(onClick = { player.seekToNextMediaItem() }, enabled = hasNext) {
                 Text("Siguiente")
             }
         }
