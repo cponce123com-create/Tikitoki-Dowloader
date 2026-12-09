@@ -198,6 +198,12 @@ internal fun RockolaScreen(
                 onStarted = library::recordPlayed,
                 onRetry = { selection?.track?.let(::play) },
                 onOpenInYouTube = { selection?.track?.let(onOpenYouTube) },
+                onFindAlternative = {
+                    selection?.track?.let { track ->
+                        query = listOfNotNull(track.title, track.uploader).joinToString(" ")
+                        submitSearch()
+                    }
+                },
             )
             RockolaTabs(tab, library.queue.size) { tab = it }
             Column(
