@@ -98,7 +98,8 @@ class UniversalMediaSource(
                 .mapNotNull { index ->
                     val entry = entries.optJSONObject(index) ?: return@mapNotNull null
                     if (entry.opt("playable_in_embed") == false ||
-                        entry.optString("availability") in setOf("private", "premium_only", "subscriber_only", "needs_auth")
+                        entry.optString("availability") in
+                            setOf("private", "premium_only", "subscriber_only", "needs_auth")
                     ) return@mapNotNull null
                     val id = entry.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
                     VideoEntry(
