@@ -6,6 +6,7 @@ import android.view.View
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +42,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import coil.compose.AsyncImage
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -163,7 +169,7 @@ internal fun RockolaPlayer(
         border = BorderStroke(1.dp, RockolaColors.Edge),
     ) {
         Column {
-            RockolaVideoSurface(selection) { webView = it }
+            RockolaVideoSurface(selection, failed, reading?.ready != true) { webView = it }
             RockolaPlayerControls(
                 track = selection?.track,
                 reading = reading,
@@ -192,6 +198,8 @@ internal fun RockolaPlayer(
 @Composable
 private fun RockolaVideoSurface(
     selection: RockolaSelection?,
+    failed: Boolean,
+    loading: Boolean,
     onViewChanged: (RockolaPlayerView?) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -212,8 +220,16 @@ private fun RockolaVideoSurface(
                         view.destroy()
                         onViewChanged(null)
                     },
-                    update = { view -> view.select(selection) },
+                    update = { view ->
+                        view.visibility = if (failed) View.INVISIBLE else View.VISIBLE
+                        view.select(selection)
+                    },
                 )
+                if (failed || loading) {
+                    RockolaPlayerPlaceholder()
+                    AsyncImage(model = selection.track.thumbnail, contentDescription = selection.track.title, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                    if (loading && !failed) RockolaLoadingBars(Modifier.align(Alignment.BottomCenter).padding(12.dp))
+                }
             }
         }
     }
@@ -448,3 +464,22 @@ private fun decodeReading(value: String): PlayerReading? =
     } catch (_: JSONException) {
         null
     }
+
+@Composable
+private fun RockolaLoadingBars(modifier: Modifier = Modifier) {
+    var frame by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(80)
+            frame = (frame + 1) % 60
+        }
+    }
+    Canvas(modifier.size(width = 112.dp, height = 28.dp)) {
+        val step = size.width / 15f
+        repeat(15) { index ->
+            val fraction = 0.25f + 0.75f * kotlin.math.abs(kotlin.math.sin((frame + index * 3) * 0.25)).toFloat()
+            val height = size.height * fraction
+            drawRoundRect(color = RockolaColors.Green, topLeft = Offset(index * step, (size.height - height) / 2), size = Size(step * 0.55f, height), cornerRadius = CornerRadius(step / 4))
+        }
+    }
+}
