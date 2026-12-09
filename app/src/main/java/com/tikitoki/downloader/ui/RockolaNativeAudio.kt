@@ -2,6 +2,9 @@ package com.tikitoki.downloader.ui
 
 import android.media.audiofx.Equalizer
 import android.net.Uri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.provider.OpenableColumns
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -24,6 +27,8 @@ internal fun RockolaNativeAudio() {
         setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
         setHandleAudioBecomingNoisy(true)
     } }
+    val scope = rememberCoroutineScope()
+    var importing by remember { mutableStateOf(false) }
     var playing by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("Selecciona música del teléfono") }
     var error by remember { mutableStateOf("") }
@@ -72,23 +77,31 @@ internal fun RockolaNativeAudio() {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
         if (uris.isNotEmpty()) {
             error = ""
-            player.setMediaItems(uris.distinct().map { uri ->
+            importing = true
+            scope.launch {
+                try {
+                    val items = withContext(Dispatchers.IO) { uris.distinct().map { uri ->
                 val name = runCatching {
                     context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                         if (cursor.moveToFirst()) cursor.getString(0) else null
                     }
                 }.getOrNull() ?: "Archivo de audio"
                 MediaItem.Builder().setUri(uri).setMediaMetadata(MediaMetadata.Builder().setTitle(name).build()).build()
-            })
-            player.prepare()
-            player.play()
+                    } }
+                    player.setMediaItems(items)
+                    player.prepare()
+                    player.play()
+                } finally {
+                    importing = false
+                }
+            }
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, color = RockolaColors.Text)
-        Button(onClick = { picker.launch(arrayOf("audio/*")) }) { Text("Abrir música local") }
+        Button(onClick = { picker.launch(arrayOf("audio/*")) }, enabled = !importing) { Text("Abrir música local") }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { if (player.isPlaying) player.pause() else player.play() }, enabled = player.mediaItemCount > 0) {
+            Button(onClick = { if (player.playWhenReady) player.pause() else { if (player.playbackState == Player.STATE_ENDED) player.seekToDefaultPosition(); player.play() } }, enabled = player.mediaItemCount > 0) {
                 Text(if (playing) "Pausar" else "Reproducir")
             }
             Button(onClick = { player.seekToNextMediaItem() }, enabled = player.hasNextMediaItem()) { Text("Siguiente") }
