@@ -25,13 +25,14 @@ import java.util.concurrent.TimeUnit
 object ProfileMonitor {
     internal const val PREFS = "tikitoki_monitored_profiles"
     private const val RECENT = "tikitoki_public_profile_monitor"
+    private const val DEFAULT_INTERVAL_HOURS = 5
     private const val FULL = "tikitoki_full_profile_monitor"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun profiles(context: Context): Set<String> = prefs(context).getStringSet("urls", emptySet()).orEmpty().toSet()
 
-    fun interval(context: Context): Int = MonitorPolicy.interval(prefs(context).getInt("interval_hours", 5))
+    fun interval(context: Context): Int = MonitorPolicy.interval(prefs(context).getInt("interval_hours", DEFAULT_INTERVAL_HOURS))
 
     fun pageLimit(context: Context): Int = MonitorPolicy.pageLimit(prefs(context).getInt("full_page_limit", 10))
 
