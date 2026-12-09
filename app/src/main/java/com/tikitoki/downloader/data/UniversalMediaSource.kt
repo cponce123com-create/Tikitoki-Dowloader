@@ -10,6 +10,7 @@ import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -20,6 +21,8 @@ internal fun thumbnailFromInfo(json: JSONObject): String? =
                 thumbnails.optJSONObject(index)?.optString("url")?.takeIf { it.startsWith("https://") }
             }
         }
+
+internal suspend fun <T> runCancellableSearch(block: () -> T): T = runInterruptible(Dispatchers.IO, block)
 
 /**
  * Platform adapters share the yt-dlp engine. Site-specific authentication and
@@ -72,7 +75,7 @@ class UniversalMediaSource(
         limit: Int = MAX_SEARCH_RESULTS,
         sortByViews: Boolean = false,
     ): List<VideoEntry> =
-        withContext(Dispatchers.IO) {
+        runCancellableSearch {
             val cleanQuery = query.trim().replace(Regex("\\s+"), " ").take(MAX_SEARCH_QUERY_LENGTH)
             require(cleanQuery.isNotBlank()) { "Escribe algo para buscar." }
             require(limit in 1..MAX_SEARCH_RESULTS)
@@ -93,7 +96,7 @@ class UniversalMediaSource(
                 throw IllegalStateException(response.err.take(300).ifBlank { "YouTube no devolvió resultados." })
             }
             val root = JSONObject(response.out.trim())
-            val entries = root.optJSONArray("entries") ?: return@withContext emptyList()
+            val entries = root.optJSONArray("entries") ?: return@runCancellableSearch emptyList()
             (0 until entries.length())
                 .mapNotNull { index ->
                     val entry = entries.optJSONObject(index) ?: return@mapNotNull null

@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.tikitoki.downloader.data.CrashSummary
 import com.tikitoki.downloader.ui.TechMuted
 
 @Suppress("ktlint:standard:function-naming")
@@ -61,6 +62,10 @@ internal fun SettingsGeneralSection(
     Text(stringResource(R.string.settings_version_label))
     Text(stringResource(R.string.settings_app_update), style = MaterialTheme.typography.titleMedium)
     val context = LocalContext.current
+    CrashSummary.read(context)?.let { summary ->
+        Text("Último cierre detectado", style = MaterialTheme.typography.titleMedium)
+        Text(summary, style = MaterialTheme.typography.bodySmall, color = TechMuted)
+    }
     val updateStatus = remember { context.getSharedPreferences("extractor_status", android.content.Context.MODE_PRIVATE) }
     val lastResult = updateStatus.getString("last_result", "Actualización aún no ejecutada.")
     Text(
