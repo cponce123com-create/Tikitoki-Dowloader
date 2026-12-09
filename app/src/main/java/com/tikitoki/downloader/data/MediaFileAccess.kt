@@ -19,3 +19,10 @@ internal fun canReadMediaFile(context: Context, uri: Uri): Boolean {
 }
 
 internal class MediaFileUnavailableException : IOException()
+
+internal fun mediaAccessErrorMessage(error: Exception): String =
+    if (error is MediaFileUnavailableException) {
+        "No se puede acceder al archivo. Si lo eliminaste, mantén pulsado para quitarlo de la biblioteca."
+    } else {
+        "No se pudo abrir el reproductor."
+    }

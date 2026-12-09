@@ -73,11 +73,12 @@ class LibraryDisplayTest {
         compose.waitUntil(15_000) { compose.onAllNodesWithText("Video de prueba").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Video de prueba").performClick()
         compose.waitUntil(15_000) {
-            compose.onAllNodesWithText(
-                "No se puede acceder al archivo. Si lo eliminaste, mantén pulsado para quitarlo de la biblioteca.",
-            ).fetchSemanticsNodes().isNotEmpty()
+            compose
+                .onAllNodesWithText(
+                    "No se puede acceder al archivo. Si lo eliminaste, mantén pulsado para quitarlo de la biblioteca.",
+                ).fetchSemanticsNodes()
+                .isNotEmpty()
         }
         compose.onNodeWithText("Video de prueba").assertIsDisplayed()
     }
-
 }

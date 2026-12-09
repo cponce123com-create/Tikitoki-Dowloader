@@ -323,12 +323,7 @@ internal fun AppContent(
                 } catch (e: Exception) {
                     rethrowIfFatal(e)
                     runCatching { DiagnosticHistory.record(context, e.message) }
-                    message =
-                        if (e is com.tikitoki.downloader.data.MediaFileUnavailableException) {
-                            "No se puede acceder al archivo. Si lo eliminaste, mantén pulsado para quitarlo de la biblioteca."
-                        } else {
-                            "No se pudo abrir el reproductor."
-                        }
+                    message = com.tikitoki.downloader.data.mediaAccessErrorMessage(e)
                 }
             }
         }
