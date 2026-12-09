@@ -20,8 +20,8 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -91,16 +91,7 @@ internal fun DownloadFormatSheetContent(
             preview()
             FormatTabs(filter, onTabSelect = { filter = it })
             FormatStatus(visible, filter == true, inspected, videos.size)
-            val audio = visible.filter { it.choice.isAudio }
-            val video = visible.filterNot { it.choice.isAudio }
-            if (audio.isNotEmpty()) {
-                Text(stringResource(R.string.format_music_section), color = TechMuted)
-                FormatRows(audio, selected, onSelect = { selectedId = it.choice.id })
-            }
-            if (video.isNotEmpty()) {
-                Text(stringResource(R.string.format_video_section), color = TechMuted)
-                FormatRows(video, selected, onSelect = { selectedId = it.choice.id })
-            }
+            FormatGroups(visible, selected, onSelect = { selectedId = it.choice.id })
             if (!checking && failed > 0) {
                 OutlinedButton(onClick = {
                     inspected = emptyList()
@@ -186,6 +177,25 @@ private fun FormatStatus(
                 else -> R.string.format_no_video
             }
         Text(stringResource(empty), color = TechMuted)
+    }
+}
+
+@Suppress("FunctionNaming", "ktlint:standard:function-naming")
+@Composable
+private fun FormatGroups(
+    plans: List<DownloadFormatPlan>,
+    selected: DownloadFormatPlan?,
+    onSelect: (DownloadFormatPlan) -> Unit,
+) {
+    val audio = plans.filter { it.choice.isAudio }
+    val video = plans.filterNot { it.choice.isAudio }
+    if (audio.isNotEmpty()) {
+        Text(stringResource(R.string.format_music_section), color = TechMuted)
+        FormatRows(audio, selected, onSelect)
+    }
+    if (video.isNotEmpty()) {
+        Text(stringResource(R.string.format_video_section), color = TechMuted)
+        FormatRows(video, selected, onSelect)
     }
 }
 
