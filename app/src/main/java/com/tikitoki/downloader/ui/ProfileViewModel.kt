@@ -75,11 +75,13 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     fun inspect(url: String, forceRefresh: Boolean = false) {
         val media = MediaLinkParser.parse(url)
         if (media == null) {
+            reset()
             mutableState.value = ProfileUiState(error = getApplication<Application>().getString(R.string.media_invalid_link))
             return
         }
         val parsed = TikTokLinkParser.parse(url)
         if (media.platform == MediaPlatform.TIKTOK && parsed !is LinkParseResult.Success) {
+            reset()
             mutableState.value = ProfileUiState(error = (parsed as LinkParseResult.Error).message)
             return
         }

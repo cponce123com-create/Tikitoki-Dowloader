@@ -23,7 +23,7 @@ class VideoThumbnailResolver(
     private val cache = android.util.LruCache<String, CachedThumbnail>(MAX_CACHED_THUMBNAILS)
 
     suspend fun resolve(video: VideoEntry): String? {
-        if (!video.thumbnail.isNullOrBlank()) return video.thumbnail
+        video.thumbnail?.takeIf { it.startsWith("https://") }?.let { return it }
         ThumbnailUrls.youtube(video.id, video.url)?.let { return it }
         cache.get(video.url)?.takeIf { it.isFresh() }?.let { return it.url }
         return slots.withPermit {

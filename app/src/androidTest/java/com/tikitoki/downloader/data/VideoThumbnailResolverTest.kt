@@ -31,4 +31,17 @@ class VideoThumbnailResolverTest {
             assertNull(resolver.resolve(video))
         }
     }
+
+    @Test fun unsafeThumbnailFallsBackToYoutubeThumbnail() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val resolver = VideoThumbnailResolver(context)
+        val video = VideoEntry(
+            "youtube:ab--cdefghi",
+            "https://www.youtube.com/watch?v=ab--cdefghi",
+            "Video",
+            "http://unsafe.test/image",
+        )
+        assertEquals("https://i.ytimg.com/vi/ab--cdefghi/hqdefault.jpg", resolver.resolve(video))
+    }
+
 }
