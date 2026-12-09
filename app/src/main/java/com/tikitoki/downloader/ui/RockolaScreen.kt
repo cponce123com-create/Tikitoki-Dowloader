@@ -98,7 +98,7 @@ private data class RockolaSearch(
     val limit: Int = RECOMMENDATION_LIMIT,
 )
 
-@Suppress("ktlint:standard:function-naming", "LongMethod", "CyclomaticComplexMethod", "TooGenericExceptionCaught")
+@Suppress("ktlint:standard:function-naming", "LongMethod", "CyclomaticComplexMethod", "TooGenericExceptionCaught", "LongParameterList")
 @Composable
 internal fun RockolaScreen(
     source: UniversalMediaSource,
