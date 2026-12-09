@@ -128,7 +128,6 @@ internal fun RockolaNativeAudio() {
         levels = levels,
         onOpen = { picker.launch(arrayOf("audio/*")) },
         onLevelsChanged = { levels = it },
-        hasNext = rememberHasNextMediaItem(player),
     )
 }
 
@@ -161,8 +160,8 @@ private fun NativeAudioControls(
     levels: List<Short>,
     onOpen: () -> Unit,
     onLevelsChanged: (List<Short>) -> Unit,
-    hasNext: Boolean,
 ) {
+    val hasNext = rememberHasNextMediaItem(player)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, color = RockolaColors.Text)
         Button(onClick = onOpen, enabled = !importing) { Text("Abrir música local") }
