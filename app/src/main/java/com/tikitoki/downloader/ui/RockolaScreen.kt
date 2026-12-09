@@ -192,11 +192,11 @@ internal fun RockolaScreen(
             RockolaSearchField(query, { query = it }, ::submitSearch)
             RockolaPlayer(
                 selection = selection,
-                hasNext = library.queue.isNotEmpty(),
+                hasNext = library.queue.any { it.rockolaVideoId() != null },
                 onNext = ::next,
                 onEnded = ::next,
                 onStarted = library::recordPlayed,
-                onRetry = { selection?.track?.let(::play) },
+                onRetry = { selection?.let { selection = it.copy(requestId = ++requestId) } },
                 onOpenInYouTube = { selection?.track?.let(onOpenYouTube) },
                 onFindAlternative = {
                     selection?.track?.let { track ->
