@@ -191,7 +191,10 @@ object DownloadQueue {
                     db.withTransaction {
                         val failed = dao.failedRecords()
                         if (failed.isNotEmpty()) {
-                            val id = java.util.UUID.randomUUID().toString()
+                            val id =
+                                java.util.UUID
+                                    .randomUUID()
+                                    .toString()
                             dao.insertBatch(DownloadBatch(id, System.currentTimeMillis(), 0))
                             dao.insertBatchItems(failed.map { DownloadBatchItem(id, it.videoId) })
                             dao.retryFailed()
@@ -224,20 +227,19 @@ object DownloadQueue {
     suspend fun cancel(
         context: Context,
         id: String,
-    ) =
-        withContext(Dispatchers.IO) {
-            mutationLock.withLock {
-                val dao = DownloadDatabase.get(context).downloads()
-                val batches = dao.pendingBatchIds(id)
-                if (dao.markCancelled(id) > 0) {
-                    runCatching { TikTokVideoSource(context.applicationContext).cancel(id) }
-                    if (id !in ActiveDownloadProcesses.ids) {
-                        runCatching { clearVideoTemporaryFiles(safeTemporaryDirectory(context.cacheDir), id) }
-                    }
-                    runCatching { CompletionNotifier.notifyFinished(context, batches) }
+    ) = withContext(Dispatchers.IO) {
+        mutationLock.withLock {
+            val dao = DownloadDatabase.get(context).downloads()
+            val batches = dao.pendingBatchIds(id)
+            if (dao.markCancelled(id) > 0) {
+                runCatching { TikTokVideoSource(context.applicationContext).cancel(id) }
+                if (id !in ActiveDownloadProcesses.ids) {
+                    runCatching { clearVideoTemporaryFiles(safeTemporaryDirectory(context.cacheDir), id) }
                 }
+                runCatching { CompletionNotifier.notifyFinished(context, batches) }
             }
         }
+    }
 }
 
 private fun DownloadSelection.validated(): DownloadSelection =
