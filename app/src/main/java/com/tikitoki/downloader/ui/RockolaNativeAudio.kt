@@ -72,6 +72,7 @@ internal fun RockolaNativeAudio() {
                     reason: Int,
                 ) {
                     title = mediaItem?.mediaMetadata?.title?.toString() ?: "Sin canción"
+                    if (mediaItem != null) error = ""
                 }
 
                 override fun onPlayerError(exception: androidx.media3.common.PlaybackException) {
@@ -127,6 +128,7 @@ internal fun RockolaNativeAudio() {
         levels = levels,
         onOpen = { picker.launch(arrayOf("audio/*")) },
         onLevelsChanged = { levels = it },
+        hasNext = rememberHasNextMediaItem(player),
     )
 }
 
@@ -159,6 +161,7 @@ private fun NativeAudioControls(
     levels: List<Short>,
     onOpen: () -> Unit,
     onLevelsChanged: (List<Short>) -> Unit,
+    hasNext: Boolean,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, color = RockolaColors.Text)
@@ -174,7 +177,7 @@ private fun NativeAudioControls(
             }, enabled = player.mediaItemCount > 0) {
                 Text(if (playing) "Pausar" else "Reproducir")
             }
-            Button(onClick = { player.seekToNextMediaItem() }, enabled = player.hasNextMediaItem()) {
+            Button(onClick = { player.seekToNextMediaItem() }, enabled = hasNext) {
                 Text("Siguiente")
             }
         }
