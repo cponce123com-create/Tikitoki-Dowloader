@@ -125,8 +125,8 @@ private data class PlayerReading(
             reading: PlayerReading?,
         ): String =
             when {
-                failed && reading?.errorCode in
-                    listOf(YOUTUBE_ERROR_EMBED_RESTRICTED, YOUTUBE_ERROR_EMBED_RESTRICTED_ALT) ->
+                failed &&
+                    reading?.errorCode in listOf(YOUTUBE_ERROR_EMBED_RESTRICTED, YOUTUBE_ERROR_EMBED_RESTRICTED_ALT) ->
                     "YouTube restringe la reproducción integrada"
                 failed && reading?.errorCode == YOUTUBE_ERROR_NOT_FOUND -> "Video eliminado o privado"
                 failed -> "No se pudo iniciar el video"

@@ -136,7 +136,11 @@ private fun rememberNativeAudioPlayer(context: Context): ExoPlayer =
     remember(context) {
         ExoPlayer.Builder(context).build().apply {
             setAudioAttributes(
-                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
+                AudioAttributes
+                    .Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .build(),
                 true,
             )
             setHandleAudioBecomingNoisy(true)
