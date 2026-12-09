@@ -16,8 +16,8 @@ internal object CrashSummary {
                 val name = "${frame.className}.${frame.methodName}".replace(safeName, "?").take(MAX_NAME_LENGTH)
                 "$name:${frame.lineNumber}"
             }
-        return (listOf(error.javaClass.name.replace(safeName, "?").take(MAX_NAME_LENGTH)) + frames)
-            .joinToString("\n")
+        val errorType = error.javaClass.name.replace(safeName, "?").take(MAX_NAME_LENGTH)
+        return (listOf(errorType) + frames).joinToString("\n")
     }
 
     fun install(context: Context) {
@@ -34,5 +34,8 @@ internal object CrashSummary {
         }
     }
 
-    fun read(context: Context): String? = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
+    fun read(context: Context): String? {
+        val preferences = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return preferences.getString(KEY, null)
+    }
 }
