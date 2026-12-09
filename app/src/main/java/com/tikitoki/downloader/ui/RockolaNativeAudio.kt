@@ -1,0 +1,98 @@
+package com.tikitoki.downloader.ui
+
+import android.media.audiofx.Equalizer
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+
+@Composable
+internal fun RockolaNativeAudio() {
+    val context = LocalContext.current
+    val player = remember(context) { ExoPlayer.Builder(context).build() }
+    var playing by remember { mutableStateOf(false) }
+    var title by remember { mutableStateOf("Selecciona música del teléfono") }
+    var error by remember { mutableStateOf("") }
+    var equalizer by remember { mutableStateOf<Equalizer?>(null) }
+    var levels by remember { mutableStateOf(emptyList<Short>()) }
+    fun attachEqualizer(session: Int) {
+        equalizer?.release()
+        equalizer = null
+        levels = emptyList()
+        if (session <= 0) return
+        runCatching {
+            val effect = Equalizer(0, session)
+            equalizer = effect
+            effect.enabled = true
+            levels = List(effect.numberOfBands.toInt()) { effect.getBandLevel(it.toShort()) }
+        }.onFailure {
+            equalizer?.release()
+            equalizer = null
+        }
+    }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                title = mediaItem?.localConfiguration?.uri?.lastPathSegment ?: "Sin canción"
+            }
+            override fun onPlayerError(exception: androidx.media3.common.PlaybackException) {
+                error = "No se pudo reproducir este archivo."
+            }
+        }
+        player.addListener(listener)
+        val audioListener = object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+            override fun onAudioSessionIdChanged(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, audioSessionId: Int) {
+                attachEqualizer(audioSessionId)
+            }
+        }
+        player.addAnalyticsListener(audioListener)
+        attachEqualizer(player.audioSessionId)
+        onDispose {
+            player.removeListener(listener)
+            player.removeAnalyticsListener(audioListener)
+            equalizer?.release()
+            player.release()
+        }
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
+        if (uris.isNotEmpty()) {
+            error = ""
+            player.setMediaItems(uris.map { MediaItem.fromUri(it) })
+            player.prepare()
+            player.play()
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, color = RockolaColors.Text)
+        Button(onClick = { picker.launch(arrayOf("audio/*")) }) { Text("Abrir música local") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { if (player.isPlaying) player.pause() else player.play() }, enabled = player.mediaItemCount > 0) {
+                Text(if (playing) "Pausar" else "Reproducir")
+            }
+            Button(onClick = { player.seekToNextMediaItem() }, enabled = player.mediaItemCount > 1) { Text("Siguiente") }
+        }
+        if (error.isNotEmpty()) Text(error, color = RockolaColors.Text)
+        val effect = equalizer
+        if (effect != null && levels.isNotEmpty()) {
+            Text("Ecualizador del dispositivo", color = RockolaColors.Text)
+            val range = effect.bandLevelRange
+            levels.forEachIndexed { index, level ->
+                Text("${effect.getCenterFreq(index.toShort()) / 1000} Hz · ${level / 100f} dB", color = RockolaColors.Text)
+                Slider(value = level.toFloat(), valueRange = range[0].toFloat()..range[1].toFloat(), onValueChange = { value ->
+                    runCatching { effect.setBandLevel(index.toShort(), value.toInt().toShort()) }.onSuccess {
+                        levels = levels.mapIndexed { i, old -> if (i == index) value.toInt().toShort() else old }
+                    }
+                })
+            }
+        } else Text("Ecualizador no disponible en esta sesión", color = RockolaColors.Muted)
+    }
+}
