@@ -5,6 +5,7 @@ import java.util.Locale
 /** Display fixed explanations instead of exposing extractor output, links or private data. */
 internal fun downloadFailureMessage(error: String?): String {
     val detail = error.orEmpty().lowercase(Locale.ROOT)
+
     fun containsAny(vararg terms: String): Boolean = terms.any(detail::contains)
 
     return when {
