@@ -32,8 +32,16 @@ class PlaybackQueueStateTest {
             val metadata = MediaMetadata.Builder().setTitle("Mismo nombre").build()
             val items =
                 listOf(
-                    MediaItem.Builder().setUri("file:///one.mp3").setMediaMetadata(metadata).build(),
-                    MediaItem.Builder().setUri("file:///two.mp3").setMediaMetadata(metadata).build(),
+                    MediaItem
+                        .Builder()
+                        .setUri("file:///one.mp3")
+                        .setMediaMetadata(metadata)
+                        .build(),
+                    MediaItem
+                        .Builder()
+                        .setUri("file:///two.mp3")
+                        .setMediaMetadata(metadata)
+                        .build(),
                 )
             compose.runOnIdle { player.setMediaItems(items) }
             compose.onNodeWithText("Siguiente").assertIsEnabled()
