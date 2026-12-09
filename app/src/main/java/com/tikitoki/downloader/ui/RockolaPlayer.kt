@@ -118,6 +118,21 @@ private data class PlayerReading(
                 phase == YOUTUBE_PAUSED || autoplayBlocked -> "En pausa"
                 else -> "Cargando video…"
             }
+
+    companion object {
+        fun playerStatus(
+            failed: Boolean,
+            reading: PlayerReading?,
+        ): String =
+            when {
+                failed && reading?.errorCode in
+                    listOf(YOUTUBE_ERROR_EMBED_RESTRICTED, YOUTUBE_ERROR_EMBED_RESTRICTED_ALT) ->
+                    "YouTube restringe la reproducción integrada"
+                failed && reading?.errorCode == YOUTUBE_ERROR_NOT_FOUND -> "Video eliminado o privado"
+                failed -> "No se pudo iniciar el video"
+                else -> reading?.label ?: "Cargando video…"
+            }
+    }
 }
 
 @Suppress("ktlint:standard:function-naming", "LongMethod", "LongParameterList")
@@ -314,7 +329,7 @@ private fun RockolaPlayerControls(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (track != null) {
-                    val status = playerStatus(failed, reading)
+                    val status = PlayerReading.playerStatus(failed, reading)
                     Text(
                         listOfNotNull(track.uploader, status).joinToString(" · "),
                         color = RockolaColors.Muted,
@@ -350,15 +365,6 @@ private fun RockolaPlayerControls(
         }
     }
 }
-
-private fun playerStatus(failed: Boolean, reading: PlayerReading?): String =
-    when {
-        failed && reading?.errorCode in listOf(YOUTUBE_ERROR_EMBED_RESTRICTED, YOUTUBE_ERROR_EMBED_RESTRICTED_ALT) ->
-            "YouTube restringe la reproducción integrada"
-        failed && reading?.errorCode == YOUTUBE_ERROR_NOT_FOUND -> "Video eliminado o privado"
-        failed -> "No se pudo iniciar el video"
-        else -> reading?.label ?: "Cargando video…"
-    }
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -499,8 +505,9 @@ private fun RockolaLoadingBars(modifier: Modifier = Modifier) {
     Canvas(modifier.size(width = 112.dp, height = 28.dp)) {
         val step = size.width / ANIMATION_BARS
         repeat(ANIMATION_BARS) { index ->
-            val fraction = ANIMATION_MIN_HEIGHT + ANIMATION_HEIGHT_RANGE *
-                kotlin.math.abs(kotlin.math.sin((frame + index * ANIMATION_PHASE_SHIFT) * ANIMATION_PHASE_SCALE)).toFloat()
+            val phase = (frame + index * ANIMATION_PHASE_SHIFT) * ANIMATION_PHASE_SCALE
+            val fraction =
+                ANIMATION_MIN_HEIGHT + ANIMATION_HEIGHT_RANGE * kotlin.math.abs(kotlin.math.sin(phase)).toFloat()
             val height = size.height * fraction
             drawRoundRect(
                 color = RockolaColors.Green,
