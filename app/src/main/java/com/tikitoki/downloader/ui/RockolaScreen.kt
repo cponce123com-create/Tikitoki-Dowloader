@@ -155,7 +155,8 @@ internal fun RockolaScreen(
         openedList = null
     }
     LaunchedEffect(tab, search, openedList) { listScroll.scrollTo(0) }
-    LaunchedEffect(search) {
+    LaunchedEffect(search, localAudio) {
+        if (localAudio) return@LaunchedEffect
         loading = true
         message = ""
         results = emptyList()
@@ -189,13 +190,13 @@ internal fun RockolaScreen(
                 .padding(horizontal = 18.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            RockolaHeader()
+            RockolaHeader(localAudio)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 RockolaPill("YouTube", !localAudio) { localAudio = false }
                 RockolaPill("Música local", localAudio) { localAudio = true }
             }
             if (localAudio) {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                Column(if (compact) Modifier.fillMaxWidth() else Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                     RockolaNativeAudio()
                 }
             } else {
@@ -308,7 +309,7 @@ private suspend fun findRockolaVideos(
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
-private fun RockolaHeader() {
+private fun RockolaHeader(localAudio: Boolean) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(40.dp).background(RockolaColors.Green, RoundedCornerShape(12.dp)),
@@ -331,7 +332,7 @@ private fun RockolaHeader() {
                 modifier = Modifier.size(13.dp),
             )
         }
-        Text("YouTube", Modifier.padding(start = 6.dp), color = RockolaColors.Muted, fontSize = 12.sp)
+        Text(if (localAudio) "Local" else "YouTube", Modifier.padding(start = 6.dp), color = RockolaColors.Muted, fontSize = 12.sp)
     }
 }
 
