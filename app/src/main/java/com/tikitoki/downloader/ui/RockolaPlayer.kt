@@ -6,8 +6,8 @@ import android.view.View
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,15 +42,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import coil.compose.AsyncImage
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,6 +58,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import coil.compose.AsyncImage
 import com.tikitoki.downloader.data.VideoEntry
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -188,7 +188,6 @@ internal fun RockolaPlayer(
                     TextButton(onClick = onOpenInYouTube) { Text("Abrir en YouTube", color = RockolaColors.Green) }
                 }
                 TextButton(onClick = onFindAlternative) { Text("Buscar otra versión", color = RockolaColors.Green) }
-
             }
         }
     }
@@ -227,7 +226,12 @@ private fun RockolaVideoSurface(
                 )
                 if (failed || loading) {
                     RockolaPlayerPlaceholder()
-                    AsyncImage(model = selection.track.thumbnail, contentDescription = selection.track.title, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                    AsyncImage(
+                        model = selection.track.thumbnail,
+                        contentDescription = selection.track.title,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit,
+                    )
                     if (loading && !failed) RockolaLoadingBars(Modifier.align(Alignment.BottomCenter).padding(12.dp))
                 }
             }
@@ -297,12 +301,13 @@ private fun RockolaPlayerControls(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (track != null) {
-                    val status = when {
-                        failed && reading?.errorCode in listOf(101, 150) -> "YouTube restringe la reproducción integrada"
-                        failed && reading?.errorCode == 100 -> "Video eliminado o privado"
-                        failed -> "No se pudo iniciar el video"
-                        else -> reading?.label ?: "Cargando video…"
-                    }
+                    val status =
+                        when {
+                            failed && reading?.errorCode in listOf(101, 150) -> "YouTube restringe la reproducción integrada"
+                            failed && reading?.errorCode == 100 -> "Video eliminado o privado"
+                            failed -> "No se pudo iniciar el video"
+                            else -> reading?.label ?: "Cargando video…"
+                        }
                     Text(
                         listOfNotNull(track.uploader, status).joinToString(" · "),
                         color = RockolaColors.Muted,
@@ -479,7 +484,15 @@ private fun RockolaLoadingBars(modifier: Modifier = Modifier) {
         repeat(15) { index ->
             val fraction = 0.25f + 0.75f * kotlin.math.abs(kotlin.math.sin((frame + index * 3) * 0.25)).toFloat()
             val height = size.height * fraction
-            drawRoundRect(color = RockolaColors.Green, topLeft = Offset(index * step, (size.height - height) / 2), size = Size(step * 0.55f, height), cornerRadius = CornerRadius(step / 4))
+            drawRoundRect(
+                color = RockolaColors.Green,
+                topLeft = Offset(index * step, (size.height - height) / 2),
+                size = Size(step * 0.55f, height),
+                cornerRadius =
+                    CornerRadius(
+                        step / 4,
+                    ),
+            )
         }
     }
 }

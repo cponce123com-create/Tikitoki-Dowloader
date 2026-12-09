@@ -201,7 +201,7 @@ internal fun RockolaScreen(
                 ) {
                     RockolaNativeAudio()
                 }
-                } else {
+            } else {
                 RockolaSearchField(query, { query = it }, ::submitSearch)
                 RockolaPlayer(
                     selection = selection,

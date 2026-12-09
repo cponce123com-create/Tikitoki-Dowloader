@@ -34,10 +34,20 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun RockolaNativeAudio() {
     val context = LocalContext.current
-    val player = remember(context) { ExoPlayer.Builder(context).build().apply {
-        setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
-        setHandleAudioBecomingNoisy(true)
-    } }
+    val player =
+        remember(context) {
+            ExoPlayer.Builder(context).build().apply {
+                setAudioAttributes(
+                    AudioAttributes
+                        .Builder()
+                        .setUsage(C.USAGE_MEDIA)
+                        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                        .build(),
+                    true,
+                )
+                setHandleAudioBecomingNoisy(true)
+            }
+        }
     val scope = rememberCoroutineScope()
     var importing by remember { mutableStateOf(false) }
     var playing by remember { mutableStateOf(false) }
@@ -45,6 +55,7 @@ internal fun RockolaNativeAudio() {
     var error by remember { mutableStateOf("") }
     var equalizer by remember { mutableStateOf<Equalizer?>(null) }
     var levels by remember { mutableStateOf(emptyList<Short>()) }
+
     fun attachEqualizer(session: Int) {
         equalizer?.release()
         equalizer = null
@@ -61,21 +72,33 @@ internal fun RockolaNativeAudio() {
         }
     }
     DisposableEffect(player) {
-        val listener = object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                title = mediaItem?.mediaMetadata?.title?.toString() ?: "Sin canción"
+        val listener =
+            object : Player.Listener {
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    playing = isPlaying
+                }
+
+                override fun onMediaItemTransition(
+                    mediaItem: MediaItem?,
+                    reason: Int,
+                ) {
+                    title = mediaItem?.mediaMetadata?.title?.toString() ?: "Sin canción"
+                }
+
+                override fun onPlayerError(exception: androidx.media3.common.PlaybackException) {
+                    error = "No se pudo reproducir este archivo."
+                }
             }
-            override fun onPlayerError(exception: androidx.media3.common.PlaybackException) {
-                error = "No se pudo reproducir este archivo."
-            }
-        }
         player.addListener(listener)
-        val audioListener = object : androidx.media3.exoplayer.analytics.AnalyticsListener {
-            override fun onAudioSessionIdChanged(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, audioSessionId: Int) {
-                attachEqualizer(audioSessionId)
+        val audioListener =
+            object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+                override fun onAudioSessionIdChanged(
+                    eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
+                    audioSessionId: Int,
+                ) {
+                    attachEqualizer(audioSessionId)
+                }
             }
-        }
         player.addAnalyticsListener(audioListener)
         attachEqualizer(player.audioSessionId)
         onDispose {
@@ -85,39 +108,57 @@ internal fun RockolaNativeAudio() {
             player.release()
         }
     }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
-        if (uris.isNotEmpty()) {
-            error = ""
-            importing = true
-            scope.launch {
-                try {
-                    val items = withContext(Dispatchers.IO) { uris.distinct().map { uri ->
-                val name = runCatching {
-                    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                        if (cursor.moveToFirst()) cursor.getString(0) else null
+    val picker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
+            if (uris.isNotEmpty()) {
+                error = ""
+                importing = true
+                scope.launch {
+                    try {
+                        val items =
+                            withContext(Dispatchers.IO) {
+                                uris.distinct().map { uri ->
+                                    val name =
+                                        runCatching {
+                                            context.contentResolver
+                                                .query(
+                                                    uri,
+                                                    arrayOf(OpenableColumns.DISPLAY_NAME),
+                                                    null,
+                                                    null,
+                                                    null,
+                                                )?.use { cursor ->
+                                                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                                                }
+                                        }.getOrNull() ?: "Archivo de audio"
+                                    MediaItem
+                                        .Builder()
+                                        .setUri(uri)
+                                        .setMediaMetadata(MediaMetadata.Builder().setTitle(name).build())
+                                        .build()
+                                }
+                            }
+                        player.setMediaItems(items)
+                        player.prepare()
+                        player.play()
+                    } finally {
+                        importing = false
                     }
-                }.getOrNull() ?: "Archivo de audio"
-                MediaItem.Builder().setUri(uri).setMediaMetadata(MediaMetadata.Builder().setTitle(name).build()).build()
-                    } }
-                    player.setMediaItems(items)
-                    player.prepare()
-                    player.play()
-                } finally {
-                    importing = false
                 }
             }
         }
-    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, color = RockolaColors.Text)
         Button(onClick = { picker.launch(arrayOf("audio/*")) }, enabled = !importing) { Text("Abrir música local") }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { if (player.playWhenReady && player.playbackState != Player.STATE_ENDED) {
+            Button(onClick = {
+                if (player.playWhenReady && player.playbackState != Player.STATE_ENDED) {
                     player.pause()
                 } else {
                     if (player.playbackState == Player.STATE_ENDED) player.seekToDefaultPosition()
                     player.play()
-                } }, enabled = player.mediaItemCount > 0) {
+                }
+            }, enabled = player.mediaItemCount > 0) {
                 Text(if (playing) "Pausar" else "Reproducir")
             }
             Button(onClick = { player.seekToNextMediaItem() }, enabled = player.hasNextMediaItem()) { Text("Siguiente") }
@@ -135,6 +176,8 @@ internal fun RockolaNativeAudio() {
                     }
                 })
             }
-        } else Text("Ecualizador no disponible en esta sesión", color = RockolaColors.Muted)
+        } else {
+            Text("Ecualizador no disponible en esta sesión", color = RockolaColors.Muted)
+        }
     }
 }
