@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
 import com.tikitoki.downloader.ui.TechMuted
 import com.tikitoki.downloader.ui.TechPurple
 
@@ -65,7 +66,8 @@ internal fun MainNavigationBar(
                         Text(
                             name,
                             maxLines = 1,
-                            fontSize = if (index == 2 || index == 3) 10.sp else 12.sp,
+                            fontSize = 9.sp,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     },
                     colors =
