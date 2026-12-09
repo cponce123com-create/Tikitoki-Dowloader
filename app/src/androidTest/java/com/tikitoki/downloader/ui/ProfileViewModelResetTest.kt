@@ -15,18 +15,20 @@ class ProfileViewModelResetTest {
     @Test
     fun invalidLinkCancelsAndClearsThePreviousAnalysis() {
         val application = ApplicationProvider.getApplicationContext<Application>()
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val viewModel = ProfileViewModel(application)
-            val previous = "https://www.youtube.com/watch?v=ab--cdefghi"
-            viewModel.inspect(previous)
-            assertTrue(viewModel.isCurrentLink(previous))
+        InstrumentationRegistry
+            .getInstrumentation()
+            .runOnMainSync {
+                val viewModel = ProfileViewModel(application)
+                val previous = "https://www.youtube.com/watch?v=ab--cdefghi"
+                viewModel.inspect(previous)
+                assertTrue(viewModel.isCurrentLink(previous))
 
-            viewModel.inspect("not-a-link")
-            assertFalse(viewModel.isCurrentLink(previous))
-            assertFalse(viewModel.state.value.loading)
-            assertTrue(viewModel.state.value.videos.isEmpty())
-            assertNotNull(viewModel.state.value.error)
-            viewModel.reset()
-        }
+                viewModel.inspect("not-a-link")
+                assertFalse(viewModel.isCurrentLink(previous))
+                assertFalse(viewModel.state.value.loading)
+                assertTrue(viewModel.state.value.videos.isEmpty())
+                assertNotNull(viewModel.state.value.error)
+                viewModel.reset()
+            }
     }
 }
