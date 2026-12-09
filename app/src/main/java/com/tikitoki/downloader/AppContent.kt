@@ -286,6 +286,9 @@ internal fun AppContent(
                     val uri = Uri.parse(saved)
                     val (mime, name) =
                         withContext(Dispatchers.IO) {
+                            if (!com.tikitoki.downloader.data.canReadMediaFile(context, uri)) {
+                                throw com.tikitoki.downloader.data.MediaFileUnavailableException()
+                            }
                             if (uri.scheme == "content") {
                                 val type = runCatching { context.contentResolver.getType(uri) }.getOrNull()
                                 val displayName =
@@ -320,7 +323,12 @@ internal fun AppContent(
                 } catch (e: Exception) {
                     rethrowIfFatal(e)
                     runCatching { DiagnosticHistory.record(context, e.message) }
-                    message = "No se pudo abrir el reproductor."
+                    message =
+                        if (e is com.tikitoki.downloader.data.MediaFileUnavailableException) {
+                            "No se puede acceder al archivo. Si lo eliminaste, mantén pulsado para quitarlo de la biblioteca."
+                        } else {
+                            "No se pudo abrir el reproductor."
+                        }
                 }
             }
         }
