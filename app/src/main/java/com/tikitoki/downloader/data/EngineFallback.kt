@@ -43,11 +43,24 @@ class EngineFallback<T>(
 
     companion object {
         fun isAccessDenied(error: Throwable): Boolean {
-            val detail = generateSequence(error) { it.cause }
-                .take(4).mapNotNull { it.message }.joinToString(" ").lowercase()
-            return listOf("login required", "login to", "subscription required",
-                "private video", "not authorized", "unauthorized", "forbidden",
-                "http error 401", "http error 403", "drm").any { it in detail }
+            val detail =
+                generateSequence(error) { it.cause }
+                    .take(4)
+                    .mapNotNull { it.message }
+                    .joinToString(" ")
+                    .lowercase()
+            return listOf(
+                "login required",
+                "login to",
+                "subscription required",
+                "private video",
+                "not authorized",
+                "unauthorized",
+                "forbidden",
+                "http error 401",
+                "http error 403",
+                "drm",
+            ).any { it in detail }
         }
     }
 }
