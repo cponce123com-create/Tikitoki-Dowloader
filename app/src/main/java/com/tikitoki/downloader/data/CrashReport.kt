@@ -12,6 +12,7 @@ import java.io.File
 internal object CrashReport {
     private const val FILE_NAME = "last_crash.txt"
     private const val MAX_CHARS = 12_000
+    private const val HEADER_LINES = 3
 
     fun install(context: Context) {
         val folder = context.filesDir
@@ -31,6 +32,9 @@ internal object CrashReport {
         file.delete()
         return text?.takeIf { it.isNotBlank() }
     }
+
+    /** The exception line of a report, for the diagnostic history. */
+    fun summary(report: String): String? = report.lineSequence().drop(HEADER_LINES).firstOrNull()
 
     internal fun report(
         version: String,

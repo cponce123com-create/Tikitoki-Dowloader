@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         sharedLink = receivedText(intent)
         val crash = CrashReport.takePending(applicationContext)
-        if (crash != null) DiagnosticHistory.record(applicationContext, crash.lineSequence().drop(3).firstOrNull())
+        if (crash != null) DiagnosticHistory.record(applicationContext, CrashReport.summary(crash))
         ExtractorUpdateWorker.schedule(applicationContext)
         ProfileMonitor.schedule(applicationContext)
         lifecycleScope.launch {
