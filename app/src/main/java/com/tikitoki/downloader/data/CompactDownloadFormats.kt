@@ -28,10 +28,20 @@ internal object CompactDownloadFormats {
         return videoChoices(context, streams) + audioChoices(context, streams, duration, info.ext in audioExtensions)
     }
 
-    internal fun videoTracks(streams: List<VideoFormat>): Map<Int, VideoFormat> {
+    internal fun videoTracks(
+        streams: List<VideoFormat>,
+        decodes: (VideoCodecFamily) -> Boolean = DeviceDecoders::decodes,
+    ): Map<Int, VideoFormat> {
         val hasSeparateAudio = streams.any { it.hasAudio() && (it.vcodec == "none" || it.ext in audioExtensions) }
         val candidates = streams.filter { it.hasVideo() && (it.hasAudio() || hasSeparateAudio) }
-        val ranking = compareBy<VideoFormat>({ it.ext == "mp4" }, { it.hasAudio() }, { it.tbr })
+        // Codec first: a higher bitrate AV1/H.265/VP9 stream must never beat a playable H.264 one.
+        val ranking =
+            compareBy<VideoFormat>(
+                { CodecCompatibility.score(it.vcodec, decodes) },
+                { it.ext == "mp4" },
+                { it.hasAudio() },
+                { it.tbr },
+            )
         return videoHeights
             .mapNotNull { height ->
                 candidates
@@ -53,7 +63,8 @@ internal object CompactDownloadFormats {
                     FHD -> context.getString(R.string.format_video_fhd)
                     else -> context.getString(R.string.format_video_resolution, height)
                 }
-            val selector = safeSelector(if (video.hasAudio()) id else "$id+bestaudio") ?: return@mapNotNull null
+            val wanted = if (video.hasAudio()) id else CodecCompatibility.mergeAudioSelector(id)
+            val selector = safeSelector(wanted) ?: return@mapNotNull null
             FormatChoice(
                 selector,
                 withSize(label, if (video.hasAudio()) streamSize(context, video) else null),

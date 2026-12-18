@@ -5,6 +5,8 @@ import android.util.Log
 import kotlinx.coroutines.CancellationException
 import java.io.File
 import java.io.FileInputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.security.MessageDigest
 import java.security.NoSuchAlgorithmException
 
@@ -19,6 +21,11 @@ internal object ExtractorVerifier {
     private const val TAG = "ExtractorVerifier"
     private const val ALGORITHM = "SHA-256"
     private const val BUFFER_SIZE = 8192
+    private const val TIMEOUT_MS = 20_000
+    private const val MAX_LISTING_BYTES = 64 * 1024
+    private const val RELEASE_ASSET = "yt-dlp"
+    private val RELEASE_VERSION = Regex("""\d{4}\.\d{2}\.\d{2}(?:\.\d{1,3})?""")
+    private val SHA256_HEX = Regex("[0-9a-f]{64}")
 
     /**
      * Known-good SHA-256 hashes for yt-dlp binary versions.
@@ -85,33 +92,83 @@ internal object ExtractorVerifier {
     /**
      * Verifies the currently installed yt-dlp binary.
      * Called after an update to ensure the binary matches official releases.
+     *
+     * The bundled version is pinned in [KNOWN_HASHES]. A newer version is accepted only when its
+     * hash equals the one yt-dlp publishes in the SHA2-256SUMS file of that same official release;
+     * anything else is rejected and the previous binary is restored.
      */
-    internal fun verifyInstalledBinary(context: Context): VerificationResult {
+    @Suppress("ReturnCount", "TooGenericExceptionCaught")
+    internal fun verifyInstalledBinary(
+        context: Context,
+        officialHash: (String) -> String? = ::officialReleaseHash,
+    ): VerificationResult {
         try {
             val binary = ExtractorRecovery.binary(context)
             if (!binary.exists()) {
                 return VerificationResult.Error("yt-dlp binary not found at ${binary.absolutePath}")
             }
-
             val actualHash = computeSha256(binary)
-            if (approvedVersion(actualHash) == null) {
-                return VerificationResult.UnknownVersion("sin verificar", actualHash)
-            }
-
+            approvedVersion(actualHash)?.let { return VerificationResult.Verified(it, actualHash) }
             val version =
                 ExtractorVersion.read(context)
                     ?: return VerificationResult.Error("Cannot read yt-dlp version")
-
-            return when (val expectedHash = KNOWN_HASHES[version]) {
-                null -> VerificationResult.UnknownVersion(version, actualHash)
-                actualHash -> VerificationResult.Verified(version, actualHash)
-                else -> VerificationResult.Failed(version, expectedHash, actualHash)
+            val expectedHash =
+                KNOWN_HASHES[version]
+                    ?: officialHash(version)
+                    ?: return VerificationResult.UnknownVersion(version, actualHash)
+            return if (expectedHash == actualHash) {
+                VerificationResult.Verified(version, actualHash)
+            } else {
+                VerificationResult.Failed(version, expectedHash, actualHash)
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             return VerificationResult.Error("Verification failed: ${e.message}")
         }
+    }
+
+    /** Release tags look like 2026.12.01 or 2026.12.01.1; nothing else may reach the URL. */
+    internal fun isReleaseVersion(version: String): Boolean = RELEASE_VERSION.matches(version)
+
+    /** Reads the hash for [asset] from a `sha256sum` style listing ("<hash>  <name>"). */
+    internal fun parseChecksums(
+        listing: String,
+        asset: String = RELEASE_ASSET,
+    ): String? =
+        listing
+            .lineSequence()
+            .map { it.trim().split(Regex("\\s+\\*?"), limit = 2) }
+            .firstOrNull { it.size == 2 && it[1] == asset && SHA256_HEX.matches(it[0].lowercase()) }
+            ?.get(0)
+            ?.lowercase()
+
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    private fun officialReleaseHash(version: String): String? {
+        if (!isReleaseVersion(version)) return null
+        return try {
+            val url = URL("https://github.com/yt-dlp/yt-dlp/releases/download/$version/SHA2-256SUMS")
+            val connection = url.openConnection() as HttpURLConnection
+            try {
+                parseChecksums(readListing(connection))
+            } finally {
+                connection.disconnect()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Cannot read official yt-dlp checksums: ${e.message}")
+            null
+        }
+    }
+
+    private fun readListing(connection: HttpURLConnection): String {
+        connection.connectTimeout = TIMEOUT_MS
+        connection.readTimeout = TIMEOUT_MS
+        connection.instanceFollowRedirects = true
+        val ok = connection.responseCode == HttpURLConnection.HTTP_OK && connection.url.protocol == "https"
+        if (!ok) return ""
+        return connection.inputStream.use { String(it.readUpTo(MAX_LISTING_BYTES), Charsets.UTF_8) }
     }
 
     /**
@@ -136,10 +193,10 @@ internal object ExtractorVerifier {
                 Log.w(
                     TAG,
                     "⚠️ yt-dlp version UNKNOWN (no reference hash): version=${result.version}, hash=${result.actualHash}. " +
-                        "Update KNOWN_HASHES only after verifying the exact asset from an official release.",
+                        "No official checksum matched; the update is rejected.",
                 )
-                // Fail closed: a new extractor must be explicitly reviewed and pinned
-                // before an update can replace the known-good binary.
+                // Fail closed: neither the pinned list nor the official release checksums
+                // vouch for this binary, so the previous one is restored.
                 false
             }
             is VerificationResult.Error -> {

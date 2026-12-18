@@ -183,7 +183,8 @@ class MusicActivity : ComponentActivity() {
             controller = pending.get().also { player ->
                 player.addListener(object : Player.Listener {
                     override fun onPlayerError(error: PlaybackException) {
-                        Toast.makeText(this@MusicActivity, "No se pudo reproducir el audio. Comprueba que el archivo siga disponible.", Toast.LENGTH_LONG).show()
+                        val message = playbackErrorMessage(error, audioOnly = true)
+                        Toast.makeText(this@MusicActivity, message, Toast.LENGTH_LONG).show()
                     }
                 })
             }

@@ -16,4 +16,16 @@ object DownloadSettings {
     fun currentLimit(context: Context): Int = if (isMetered(context)) {
         if (allowMetered(context)) meteredLimit(context) else 0
     } else wifiLimit(context)
+
+    /** H.264 + AAC by default so downloads play on ordinary phones, galleries and messaging apps. */
+    fun compatibleCodecs(context: Context): Boolean = prefs(context).getBoolean(COMPATIBLE_CODECS, true)
+
+    fun setCompatibleCodecs(
+        context: Context,
+        enabled: Boolean,
+    ) {
+        prefs(context).edit().putBoolean(COMPATIBLE_CODECS, enabled).apply()
+    }
+
+    private const val COMPATIBLE_CODECS = "compatible_codecs"
 }

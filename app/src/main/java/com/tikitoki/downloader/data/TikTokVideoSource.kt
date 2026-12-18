@@ -271,9 +271,14 @@ class TikTokVideoSource(
             }
         }
 
+    /**
+     * @param strictCompatible download only H.264 video with AAC audio when possible. Used by the
+     * automatic retry after a finished file turned out not to be decodable on this phone.
+     */
     suspend fun downloadToCache(
         video: VideoEntry,
         formatId: String,
+        strictCompatible: Boolean = false,
         onSpeed: (String) -> Unit = {},
         onProgress: (Int) -> Unit,
     ): File =
@@ -298,15 +303,12 @@ class TikTokVideoSource(
                     com.tikitoki.downloader.domain.DownloadInputPolicy
                         .safeFormatId(formatId),
                 )
+            val audioOnly = mp3Bitrate != null || formatId.startsWith("bajaaudio-") || formatId.startsWith("bestaudio")
             val selector =
-                when (mp3Bitrate) {
-                    // The source metadata does not reliably expose `abr` for TikTok
-                    // streams. Filtering on it can leave yt-dlp with no candidate,
-                    // even though a valid audio stream is available. The requested
-                    // MP3 bitrate is applied by the audio postprocessor below.
-                    in Mp3Preset.averageRates -> "bestaudio/best"
-                    null -> formatId.removePrefix("bajaaudio-")
-                    else -> "bestaudio/best"
+                if (strictCompatible && !audioOnly) {
+                    CodecCompatibility.strictSelector(CodecCompatibility.heightCeiling(formatId))
+                } else {
+                    legacySelector(mp3Bitrate, formatId)
                 }
             val request =
                 YoutubeDLRequest(
@@ -325,6 +327,11 @@ class TikTokVideoSource(
                     .addOption("-f", selector)
                     .addOption("--merge-output-format", "mp4")
                     .addOption("-o", File(folder, "$safeId.%(ext)s").absolutePath)
+            // Prefer H.264 + AAC whenever several streams satisfy the selector. Explicit format IDs
+            // chosen in the detailed list are kept; only their companion audio is sorted.
+            if (!audioOnly && (strictCompatible || DownloadSettings.compatibleCodecs(context))) {
+                request.addOption("-S", CodecCompatibility.COMPATIBLE_SORT)
+            }
 
             if (mp3Bitrate != null) {
                 request
@@ -335,13 +342,14 @@ class TikTokVideoSource(
             val rate = DownloadSettings.rateKiB(context)
             if (rate > 0) request.addOption("--limit-rate", "${rate}K")
 
+            val progress = StreamProgress()
             val response =
                 ExtractorAccess.useEngine {
                     YoutubeDL.getInstance().execute(
                         request,
                         processId(video.id),
                     ) { _, _, line ->
-                        DownloadProgressParser.percent(line)?.let(onProgress)
+                        progress.update(line)?.let(onProgress)
                         DownloadProgressParser.speed(line)?.let(onSpeed)
                     }
                 }
@@ -360,6 +368,20 @@ class TikTokVideoSource(
                         it.nameWithoutExtension == safeId &&
                         it.extension.lowercase() in setOf("mp4", "mkv", "webm", "mov", "m4a", "mp3", "opus", "ogg", "aac")
                 }?.maxByOrNull { it.length() } ?: throw IllegalStateException("No se encontró el archivo descargado.")
+        }
+
+    private fun legacySelector(
+        mp3Bitrate: Int?,
+        formatId: String,
+    ): String =
+        when (mp3Bitrate) {
+            // The source metadata does not reliably expose `abr` for TikTok
+            // streams. Filtering on it can leave yt-dlp with no candidate,
+            // even though a valid audio stream is available. The requested
+            // MP3 bitrate is applied by the audio postprocessor below.
+            in Mp3Preset.averageRates -> "bestaudio/best"
+            null -> formatId.removePrefix("bajaaudio-")
+            else -> "bestaudio/best"
         }
 
     private fun readableError(
