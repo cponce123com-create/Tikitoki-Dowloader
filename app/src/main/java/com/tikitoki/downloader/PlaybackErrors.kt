@@ -8,12 +8,25 @@ import androidx.media3.common.PlaybackException
 internal fun playbackErrorMessage(
     error: PlaybackException,
     audioOnly: Boolean,
+    compatibleCodecsOn: Boolean = false,
 ): Int =
     when (error.errorCode) {
-        in DECODER_ERRORS -> if (audioOnly) R.string.playback_error_audio_codec else R.string.playback_error_codec
+        in DECODER_ERRORS -> decoderMessage(audioOnly, compatibleCodecsOn)
         in CONTAINER_ERRORS -> R.string.playback_error_corrupt
         in MISSING_FILE_ERRORS -> R.string.playback_error_missing
         else -> R.string.playback_error_generic
+    }
+
+/** With «Videos compatibles» already on, asking the user to turn it on would be misleading. */
+@StringRes
+private fun decoderMessage(
+    audioOnly: Boolean,
+    compatibleCodecsOn: Boolean,
+): Int =
+    when {
+        audioOnly -> R.string.playback_error_audio_codec
+        compatibleCodecsOn -> R.string.playback_error_codec_no_compatible
+        else -> R.string.playback_error_codec
     }
 
 private val DECODER_ERRORS =

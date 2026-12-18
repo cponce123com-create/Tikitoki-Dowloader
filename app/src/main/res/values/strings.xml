@@ -36,6 +36,7 @@
     <string name="settings_compatible_codecs">Videos compatibles (H.264 + AAC)</string>
     <string name="settings_compatible_codecs_explanation">Recomendado. Los videos se reproducen en casi cualquier teléfono, galería y WhatsApp. Desactívalo solo si quieres la máxima resolución (1440p/4K), aunque algunos equipos no podrán abrir esos archivos.</string>
     <string name="playback_error_codec">Tu teléfono no puede decodificar este formato de video. Vuelve a descargarlo con «Videos compatibles» activado en Ajustes.</string>
+    <string name="playback_error_codec_no_compatible">Tu teléfono no puede decodificar este video y el sitio no ofrecía una versión compatible (H.264). Prueba otra calidad.</string>
     <string name="playback_error_audio_codec">Tu teléfono no puede decodificar el audio de este archivo.</string>
     <string name="playback_error_corrupt">El archivo parece incompleto o dañado. Bórralo y vuelve a descargarlo.</string>
     <string name="playback_error_missing">No se encuentra el archivo. Si lo borraste, quítalo de la biblioteca.</string>

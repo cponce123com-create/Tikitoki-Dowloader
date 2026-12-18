@@ -1,6 +1,6 @@
 # Registro de cambios
 
-## Sin publicar
+## 0.5.2
 
 - Videos compatibles por defecto: se prefiere H.264 con audio AAC en lugar de VP9, H.265 o AV1 con audio Opus, que muchos teléfonos, galerías y WhatsApp no pueden abrir. Ajuste nuevo «Videos compatibles» para elegir la máxima resolución.
 - Comprobación del archivo terminado: si el teléfono no puede decodificarlo, o lleva audio Opus dentro de MP4, se descarga una versión H.264 + AAC automáticamente.

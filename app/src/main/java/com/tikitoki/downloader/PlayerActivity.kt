@@ -1,5 +1,6 @@
 package com.tikitoki.downloader
 
+import com.tikitoki.downloader.data.CompatibleCodecsSetting
 import com.tikitoki.downloader.data.DiagnosticHistory
 import android.content.ComponentName
 import android.content.pm.ActivityInfo
@@ -128,7 +129,8 @@ class PlayerActivity : ComponentActivity() {
                     controller.addListener(object : Player.Listener {
                         override fun onPlayerError(error: PlaybackException) {
                             DiagnosticHistory.record(this@PlayerActivity, error.errorCodeName)
-                            val message = playbackErrorMessage(error, audioOnly = false)
+                            val on = CompatibleCodecsSetting.enabled(this@PlayerActivity)
+                            val message = playbackErrorMessage(error, audioOnly = false, compatibleCodecsOn = on)
                             Toast.makeText(this@PlayerActivity, message, Toast.LENGTH_LONG).show()
                         }
                     })
