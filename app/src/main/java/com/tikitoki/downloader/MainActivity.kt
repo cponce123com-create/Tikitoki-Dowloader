@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -21,6 +22,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
+import com.tikitoki.downloader.data.CrashReport
+import com.tikitoki.downloader.data.DiagnosticHistory
 import com.tikitoki.downloader.data.DownloadDatabase
 import com.tikitoki.downloader.data.DownloadQueue
 import com.tikitoki.downloader.data.ExtractorUpdateWorker
@@ -40,6 +43,8 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         sharedLink = receivedText(intent)
+        val crash = CrashReport.takePending(applicationContext)
+        if (crash != null) DiagnosticHistory.record(applicationContext, crash.lineSequence().drop(3).firstOrNull())
         ExtractorUpdateWorker.schedule(applicationContext)
         ProfileMonitor.schedule(applicationContext)
         lifecycleScope.launch {
@@ -51,6 +56,7 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             var showBrand by rememberSaveable { mutableStateOf(savedInstanceState == null) }
+            var pendingCrash by remember { mutableStateOf(crash) }
             if (showBrand) {
                 LaunchedEffect(Unit) {
                     delay(1000)
@@ -66,6 +72,7 @@ class MainActivity : ComponentActivity() {
                 }
             } else {
                 AppContent(sharedLink, shareRevision)
+                pendingCrash?.let { report -> CrashReportDialog(report) { pendingCrash = null } }
             }
         }
     }

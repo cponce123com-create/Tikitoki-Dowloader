@@ -130,6 +130,10 @@ internal fun AppDialogs(
                         rethrowIfFatal(e)
                         DiagnosticHistory.record(context, e.message)
                         null
+                    } catch (e: LinkageError) {
+                        // A native library or extractor class that fails to load must not close the app.
+                        DiagnosticHistory.record(context, "No se pudo cargar el extractor: ${e.message}")
+                        null
                     }
                 },
                 preview = {
