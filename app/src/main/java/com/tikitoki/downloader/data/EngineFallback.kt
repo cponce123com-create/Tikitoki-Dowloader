@@ -13,7 +13,7 @@ class EngineFallback<T>(
 ) {
     suspend fun execute(): T {
         try {
-            return primary()
+            return invokeExtractor(primary)
         } catch (e: CancellationException) {
             throw e
         } catch (first: Exception) {
@@ -21,7 +21,7 @@ class EngineFallback<T>(
             val failures = mutableListOf(first)
             for ((_, fallback) in alternatives) {
                 try {
-                    return fallback()
+                    return invokeExtractor(fallback)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -32,6 +32,14 @@ class EngineFallback<T>(
             throw first.apply { failures.drop(1).forEach(::addSuppressed) }
         }
     }
+
+    // Native libraries and optional extractor classes can fail before returning metadata.
+    private suspend fun invokeExtractor(extract: suspend () -> T): T =
+        try {
+            extract()
+        } catch (error: LinkageError) {
+            throw IllegalStateException("No se pudo cargar el extractor", error)
+        }
 
     companion object {
         fun isAccessDenied(error: Throwable): Boolean {
