@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## 0.5.4
+
+- Si la app se cierra por un error, al volver a abrirla muestra un aviso con el informe técnico para copiarlo y enviarlo.
+- Un fallo al cargar el extractor mientras se leen los formatos de un video ya no cierra la app: se muestra el error.
+
 ## 0.5.3
 
 - Al compartir o pegar un video de YouTube, si el extractor principal no puede cargarse, se intenta el alternativo. Si tampoco se puede cargar, se muestra un error en pantalla.

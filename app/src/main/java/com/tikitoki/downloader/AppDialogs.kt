@@ -28,6 +28,7 @@ import com.tikitoki.downloader.data.BatchSummary
 import com.tikitoki.downloader.data.DiagnosticHistory
 import com.tikitoki.downloader.data.DownloadRecord
 import com.tikitoki.downloader.data.DownloadSelection
+import com.tikitoki.downloader.data.FormatChoice
 import com.tikitoki.downloader.data.TikTokVideoSource
 import com.tikitoki.downloader.data.UniversalMediaSource
 import com.tikitoki.downloader.data.VideoEntry
@@ -119,19 +120,7 @@ internal fun AppDialogs(
             DownloadFormatSheetContent(
                 videos = qualityVideos,
                 saved = settings.getString("default_download_format", "video"),
-                readFormats = { item, showAll ->
-                    try {
-                        if (item.id.contains(":")) {
-                            universalSource.formats(item, compact = !showAll)
-                        } else {
-                            source.formats(item, compact = !showAll)
-                        }
-                    } catch (e: Exception) {
-                        rethrowIfFatal(e)
-                        DiagnosticHistory.record(context, e.message)
-                        null
-                    }
-                },
+                readFormats = { item, showAll -> readFormatsSafely(context, item, showAll, source, universalSource) },
                 preview = {
                     if (preview != null) {
                         Row(
@@ -233,3 +222,28 @@ internal fun AppDialogs(
         )
     }
 }
+
+/** Format errors become an on-screen message; they must never close the app. */
+@Suppress("TooGenericExceptionCaught")
+private suspend fun readFormatsSafely(
+    context: Context,
+    item: VideoEntry,
+    showAll: Boolean,
+    source: TikTokVideoSource,
+    universalSource: UniversalMediaSource,
+): List<FormatChoice>? =
+    try {
+        if (item.id.contains(":")) {
+            universalSource.formats(item, compact = !showAll)
+        } else {
+            source.formats(item, compact = !showAll)
+        }
+    } catch (e: Exception) {
+        rethrowIfFatal(e)
+        DiagnosticHistory.record(context, e.message)
+        null
+    } catch (e: LinkageError) {
+        // A native library or extractor class that fails to load.
+        DiagnosticHistory.record(context, "No se pudo cargar el extractor: ${e.message}")
+        null
+    }
