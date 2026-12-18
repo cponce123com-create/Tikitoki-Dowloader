@@ -73,10 +73,13 @@ internal object CodecCompatibility {
         return "bv*$h264$cap+ba[ext=m4a]/b$h264$cap/bv*$h264$cap+ba"
     }
 
-    fun heightCeiling(formatId: String): Int? =
-        Regex("height<=([0-9]{2,5})").find(formatId)?.groupValues?.get(1)?.toIntOrNull()
+    fun heightCeiling(formatId: String): Int? {
+        val match = HEIGHT_CEILING.find(formatId) ?: return null
+        return match.groupValues[1].toIntOrNull()
+    }
 
     private val HEVC_PREFIXES = listOf("hev", "hvc", "h265", "bytevc1")
+    private val HEIGHT_CEILING = Regex("height<=([0-9]{2,5})")
     private const val SCORE_H264 = 3
     private const val SCORE_DECODABLE = 2
     private const val SCORE_UNKNOWN = 1
@@ -99,6 +102,8 @@ internal object DeviceDecoders {
 
     fun decodes(mime: String): Boolean = mime.lowercase(Locale.ROOT) in mimes
 
-    fun decodes(family: VideoCodecFamily): Boolean =
-        family == VideoCodecFamily.H264 || family.androidMime?.let(::decodes) == true
+    fun decodes(family: VideoCodecFamily): Boolean {
+        val mime = family.androidMime
+        return family == VideoCodecFamily.H264 || (mime != null && decodes(mime))
+    }
 }

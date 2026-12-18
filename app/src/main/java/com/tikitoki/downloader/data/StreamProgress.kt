@@ -15,7 +15,7 @@ internal class StreamProgress {
     /** Returns the overall percentage for a progress line, or null for any other line. */
     fun update(line: String): Int? {
         val chosen = FORMATS.find(line)
-        if (chosen != null) streams = chosen.groupValues[1].split('+').size.coerceIn(1, MAX_STREAMS)
+        if (chosen != null) streams = streamCount(chosen.groupValues[1])
         // A stream kept from an interrupted run is announced without a Destination line.
         val kept = ALREADY_DOWNLOADED.containsMatchIn(line)
         val starts = DESTINATION.containsMatchIn(line)
@@ -23,6 +23,8 @@ internal class StreamProgress {
         val percent = if (kept) FULL else DownloadProgressParser.percent(line)
         return if (chosen == null && !starts) percent?.let(::overall) else null
     }
+
+    private fun streamCount(spec: String): Int = spec.split('+').size.coerceIn(1, MAX_STREAMS)
 
     private fun advance() {
         current = (current + 1).coerceAtMost(streams - 1)

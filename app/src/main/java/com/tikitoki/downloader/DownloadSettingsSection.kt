@@ -16,12 +16,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.tikitoki.downloader.data.DownloadSettings
+import com.tikitoki.downloader.data.CompatibleCodecsSetting
 import com.tikitoki.downloader.ui.TechMuted
 
 @Suppress("ktlint:standard:function-naming")
@@ -100,7 +100,7 @@ internal fun DownloadSettingsSection(
 @Composable
 private fun CompatibleCodecsSetting() {
     val context = LocalContext.current
-    var enabled by remember { mutableStateOf(DownloadSettings.compatibleCodecs(context)) }
+    var enabled by remember { mutableStateOf(CompatibleCodecsSetting.enabled(context)) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.settings_compatible_codecs))
@@ -114,7 +114,7 @@ private fun CompatibleCodecsSetting() {
             checked = enabled,
             onCheckedChange = {
                 enabled = it
-                DownloadSettings.setCompatibleCodecs(context, it)
+                CompatibleCodecsSetting.setEnabled(context, it)
             },
         )
     }

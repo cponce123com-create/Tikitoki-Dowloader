@@ -16,16 +16,20 @@ object DownloadSettings {
     fun currentLimit(context: Context): Int = if (isMetered(context)) {
         if (allowMetered(context)) meteredLimit(context) else 0
     } else wifiLimit(context)
+}
 
-    /** H.264 + AAC by default so downloads play on ordinary phones, galleries and messaging apps. */
-    fun compatibleCodecs(context: Context): Boolean = prefs(context).getBoolean(COMPATIBLE_CODECS, true)
+/** H.264 + AAC by default so downloads play on ordinary phones, galleries and messaging apps. */
+object CompatibleCodecsSetting {
+    private const val KEY = "compatible_codecs"
 
-    fun setCompatibleCodecs(
+    private fun prefs(context: Context) = context.getSharedPreferences("tikitoki_settings", Context.MODE_PRIVATE)
+
+    fun enabled(context: Context): Boolean = prefs(context).getBoolean(KEY, true)
+
+    fun setEnabled(
         context: Context,
         enabled: Boolean,
     ) {
-        prefs(context).edit().putBoolean(COMPATIBLE_CODECS, enabled).apply()
+        prefs(context).edit().putBoolean(KEY, enabled).apply()
     }
-
-    private const val COMPATIBLE_CODECS = "compatible_codecs"
 }

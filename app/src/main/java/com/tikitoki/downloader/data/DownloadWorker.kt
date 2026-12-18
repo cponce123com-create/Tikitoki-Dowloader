@@ -192,16 +192,11 @@ class DownloadWorker(
                 }
             }
             val downloaded = source.downloadToCache(entry, format, onSpeed = onSpeed, onProgress = onProgress)
-            if (isStopped) {
-                downloaded.delete()
-                return
-            }
-            if (dao.find(item.videoId)?.status != DownloadState.DOWNLOADING) {
-                downloaded.delete()
-                return
-            }
-            val file = playableFile(item, downloaded, onSpeed, onProgress)
-            if (isStopped || dao.find(item.videoId)?.status != DownloadState.DOWNLOADING) {
+            // Stop when the worker was stopped or the user paused/cancelled, before and after the check.
+            var wanted = !isStopped && dao.find(item.videoId)?.status == DownloadState.DOWNLOADING
+            val file = if (wanted) playableFile(item, downloaded, onSpeed, onProgress) else downloaded
+            wanted = wanted && !isStopped && dao.find(item.videoId)?.status == DownloadState.DOWNLOADING
+            if (!wanted) {
                 file.delete()
                 return
             }
@@ -290,7 +285,7 @@ class DownloadWorker(
     ): File {
         val skip =
             PlaybackKind.isAudio(item.formatId, null, file.name) ||
-                !DownloadSettings.compatibleCodecs(applicationContext)
+                !CompatibleCodecsSetting.enabled(applicationContext)
         val problem =
             if (skip) {
                 null

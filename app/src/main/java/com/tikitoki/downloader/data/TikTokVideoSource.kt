@@ -329,7 +329,7 @@ class TikTokVideoSource(
                     .addOption("-o", File(folder, "$safeId.%(ext)s").absolutePath)
             // Prefer H.264 + AAC whenever several streams satisfy the selector. Explicit format IDs
             // chosen in the detailed list are kept; only their companion audio is sorted.
-            if (!audioOnly && (strictCompatible || DownloadSettings.compatibleCodecs(context))) {
+            if (!audioOnly && (strictCompatible || CompatibleCodecsSetting.enabled(context))) {
                 request.addOption("-S", CodecCompatibility.COMPATIBLE_SORT)
             }
 

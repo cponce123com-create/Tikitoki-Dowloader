@@ -53,6 +53,9 @@ internal object FormatOptions {
         }
     }
 
+    private fun byHeightThenCodec(decodes: (VideoCodecFamily) -> Boolean): Comparator<VideoFormat> =
+        compareByDescending<VideoFormat> { it.height }.thenByDescending { CodecCompatibility.score(it.vcodec, decodes) }
+
     fun individual(
         context: Context,
         formats: List<VideoFormat>,
@@ -64,10 +67,7 @@ internal object FormatOptions {
         val videoOptions = formats.asSequence()
             .filter { !it.formatId.isNullOrBlank() && it.height > 0 && !it.vcodec.isNullOrBlank() && it.vcodec != "none" }
             .distinctBy { it.formatId }
-            .sortedWith(
-                compareByDescending<VideoFormat> { it.height }
-                    .thenByDescending { CodecCompatibility.score(it.vcodec, decodes) },
-            )
+            .sortedWith(byHeightThenCodec(decodes))
             .mapNotNull { f ->
                 val id = f.formatId ?: return@mapNotNull null
                 val videoOnly = f.acodec.isNullOrBlank() || f.acodec == "none"
