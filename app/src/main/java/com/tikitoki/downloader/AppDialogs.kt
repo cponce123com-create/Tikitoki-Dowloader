@@ -29,6 +29,7 @@ import com.tikitoki.downloader.data.DiagnosticHistory
 import com.tikitoki.downloader.data.DownloadRecord
 import com.tikitoki.downloader.data.DownloadSelection
 import com.tikitoki.downloader.data.FormatChoice
+import com.tikitoki.downloader.data.FormatFailures
 import com.tikitoki.downloader.data.TikTokVideoSource
 import com.tikitoki.downloader.data.UniversalMediaSource
 import com.tikitoki.downloader.data.VideoEntry
@@ -233,17 +234,23 @@ private suspend fun readFormatsSafely(
     universalSource: UniversalMediaSource,
 ): List<FormatChoice>? =
     try {
-        if (item.id.contains(":")) {
-            universalSource.formats(item, compact = !showAll)
-        } else {
-            source.formats(item, compact = !showAll)
-        }
+        val formats =
+            if (item.id.contains(":")) {
+                universalSource.formats(item, compact = !showAll)
+            } else {
+                source.formats(item, compact = !showAll)
+            }
+        FormatFailures.clear(item.id)
+        formats
     } catch (e: Exception) {
         rethrowIfFatal(e)
         DiagnosticHistory.record(context, e.message)
+        FormatFailures.record(item.id, e.message)
         null
     } catch (e: LinkageError) {
         // A native library or extractor class that fails to load.
-        DiagnosticHistory.record(context, "No se pudo cargar el extractor: ${e.message}")
+        val message = "No se pudo cargar el extractor: ${e.message}"
+        DiagnosticHistory.record(context, message)
+        FormatFailures.record(item.id, message)
         null
     }

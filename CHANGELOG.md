@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.5.5
+
+- Cuando no se pueden leer los formatos de un video, la hoja de descarga muestra la causa real (se puede seleccionar y copiar) además de «Vuelve a intentar».
+
 ## 0.5.4
 
 - Si la app se cierra por un error, al volver a abrirla muestra un aviso con el informe técnico para copiarlo y enviarlo.
