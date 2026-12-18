@@ -36,4 +36,24 @@ class EngineFallbackTest {
             assertTrue(!called)
         }
     }
+
+    @Test fun nativeLoadFailureUsesBackup() = kotlinx.coroutines.runBlocking {
+        val result = EngineFallback(
+            primary = { throw UnsatisfiedLinkError("native library unavailable") },
+            alternatives = listOf("backup" to suspend { "video" })
+        ).execute()
+        assertEquals("video", result)
+    }
+
+    @Test fun backupInitializationFailureKeepsOriginalError() = kotlinx.coroutines.runBlocking {
+        val first = IllegalStateException("metadata unavailable")
+        val failure = runCatching {
+            EngineFallback<String>(
+                primary = { throw first },
+                alternatives = listOf("backup" to suspend { throw NoClassDefFoundError("backup") })
+            ).execute()
+        }.exceptionOrNull()
+        assertTrue(failure === first)
+        assertTrue(first.suppressed.single().cause is NoClassDefFoundError)
+    }
 }

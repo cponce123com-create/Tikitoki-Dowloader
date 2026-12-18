@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.5.3
+
+- Al compartir o pegar un video de YouTube, si el extractor principal no puede cargarse, se intenta el alternativo. Si tampoco se puede cargar, se muestra un error en pantalla.
+
 ## 0.5.2
 
 - Videos compatibles por defecto: se prefiere H.264 con audio AAC en lugar de VP9, H.265 o AV1 con audio Opus, que muchos teléfonos, galerías y WhatsApp no pueden abrir. Ajuste nuevo «Videos compatibles» para elegir la máxima resolución.
