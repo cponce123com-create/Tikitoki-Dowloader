@@ -148,9 +148,9 @@ androidComponents {
         variant.sources.jniLibs?.addGeneratedSourceDirectory(rebuildFfmpegWebp, RebuildFfmpegWebp::nativeLibraries)
         variant.outputs.forEach { output ->
             val abi = output.filters.find { it.filterType == ABI }?.identifier
-            // Exclude x86_64: virtually no production Android devices use x86_64
-            // (only emulators). Reduces universal APK size by ~25% and avoids
-            // shipping native libs for an architecture with zero real users.
+            // Release publishes exactly two APKs, arm64-v8a and armeabi-v7a (release.yml
+            // checks for two). The universal APK (abi == null) and x86_64, which only
+            // emulators use, are both disabled here on purpose.
             // See: https://developer.android.com/ndk/guides/abis#x86_64
             if (abi == null || abi == "x86_64") output.enabled.set(false)
         }

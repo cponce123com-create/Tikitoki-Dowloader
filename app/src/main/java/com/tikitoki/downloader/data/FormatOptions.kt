@@ -32,22 +32,47 @@ internal object FormatOptions {
     fun batch(context: Context, extraHeights: Set<Int> = emptySet()): List<FormatChoice> {
         val heights = (listOf(240, 360, 480, 720, 1080, 1440, 2160) + extraHeights.filter { it in 1..16384 }).distinct().sorted()
         return listOf(FormatChoice(TikTokVideoSource.DEFAULT_FORMAT, context.getString(R.string.format_video_best))) +
-            heights.map { height -> FormatChoice("bestvideo[height<=$height]+bestaudio/best[height<=$height]", context.getString(R.string.format_video_upto, height)) } +
+            heights.map { height ->
+                val label = context.getString(R.string.format_video_upto, height)
+                FormatChoice(CodecCompatibility.heightSelector(height), label)
+            } +
             listOf(FormatChoice("bestaudio", context.getString(R.string.format_audio_original), isAudio = true)) + mp3Options(context, 0)
     }
 
-    fun individual(context: Context, formats: List<VideoFormat>, durationSeconds: Int): List<FormatChoice> {
+    /** Shows the codec, and warns when this phone has no decoder for it. */
+    private fun codecLabel(
+        context: Context,
+        vcodec: String?,
+        decodes: (VideoCodecFamily) -> Boolean,
+    ): String {
+        val family = CodecCompatibility.family(vcodec)
+        return when {
+            family == VideoCodecFamily.UNKNOWN -> ""
+            family == VideoCodecFamily.H264 || decodes(family) -> family.label
+            else -> context.getString(R.string.format_codec_unsupported, family.label)
+        }
+    }
+
+    private fun byHeightThenCodec(decodes: (VideoCodecFamily) -> Boolean): Comparator<VideoFormat> =
+        compareByDescending<VideoFormat> { it.height }.thenByDescending { CodecCompatibility.score(it.vcodec, decodes) }
+
+    fun individual(
+        context: Context,
+        formats: List<VideoFormat>,
+        durationSeconds: Int,
+        decodes: (VideoCodecFamily) -> Boolean = DeviceDecoders::decodes,
+    ): List<FormatChoice> {
         val hasAudio = formats.any { !it.acodec.isNullOrBlank() && it.acodec != "none" }
         val hasAudioOnly = formats.any { it.isKnownAudioOnly() }
         val videoOptions = formats.asSequence()
             .filter { !it.formatId.isNullOrBlank() && it.height > 0 && !it.vcodec.isNullOrBlank() && it.vcodec != "none" }
             .distinctBy { it.formatId }
-            .sortedByDescending { it.height }
+            .sortedWith(byHeightThenCodec(decodes))
             .mapNotNull { f ->
                 val id = f.formatId ?: return@mapNotNull null
                 val videoOnly = f.acodec.isNullOrBlank() || f.acodec == "none"
                 if (videoOnly && !hasAudioOnly) return@mapNotNull null
-                val selector = if (videoOnly) "$id+bestaudio" else id
+                val selector = if (videoOnly) CodecCompatibility.mergeAudioSelector(id) else id
                 val safe = runCatching { DownloadInputPolicy.safeFormatId(selector) }.getOrNull() ?: return@mapNotNull null
                 // A video-only stream needs a separate audio track, so video bytes alone are not the final size.
                 val size = when {
@@ -57,7 +82,10 @@ internal object FormatOptions {
                     else -> context.getString(R.string.format_size_unknown)
                 }
                 val ext = f.ext?.uppercase(Locale.ROOT) ?: context.getString(R.string.format_video_type)
-                FormatChoice(safe, context.getString(R.string.format_video_option, f.height, ext, size), height = f.height)
+                val codec = codecLabel(context, f.vcodec, decodes)
+                val type = if (codec.isEmpty()) ext else "$ext $codec"
+                val label = context.getString(R.string.format_video_option, f.height, type, size)
+                FormatChoice(safe, label, height = f.height)
             }.toList()
         val audioOptions = formats.asSequence()
             .filter { it.isKnownAudioOnly() }

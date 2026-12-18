@@ -1,5 +1,16 @@
 # Registro de cambios
 
+## Sin publicar
+
+- Videos compatibles por defecto: se prefiere H.264 con audio AAC en lugar de VP9, H.265 o AV1 con audio Opus, que muchos teléfonos, galerías y WhatsApp no pueden abrir. Ajuste nuevo «Videos compatibles» para elegir la máxima resolución.
+- Comprobación del archivo terminado: si el teléfono no puede decodificarlo, o lleva audio Opus dentro de MP4, se descarga una versión H.264 + AAC automáticamente.
+- La lista detallada de formatos muestra el códec y avisa cuando el teléfono no lo soporta.
+- El reproductor prueba otro decodificador si el primero falla y explica la causa del error (códec, archivo dañado o archivo ausente).
+- Las actualizaciones de yt-dlp vuelven a funcionar: una versión nueva se acepta si su hash coincide con el SHA2-256SUMS de la release oficial.
+- El progreso ya no retrocede al pasar de la pista de video a la de audio.
+- Corregido un cierre del reproductor de video al recibir un enlace inválido.
+- Corregidos nombres con doble extensión al guardar en una carpeta elegida.
+
 ## 0.5.1
 
 - Cifrado de las sesiones de fotos con Android Keystore y migración de sesiones importadas anteriormente.

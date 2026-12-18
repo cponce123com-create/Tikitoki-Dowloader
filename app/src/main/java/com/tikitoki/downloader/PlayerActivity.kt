@@ -127,7 +127,9 @@ class PlayerActivity : ComponentActivity() {
                     playerView.player = controller
                     controller.addListener(object : Player.Listener {
                         override fun onPlayerError(error: PlaybackException) {
-                            Toast.makeText(this@PlayerActivity, "No se pudo reproducir el archivo.", Toast.LENGTH_LONG).show()
+                            DiagnosticHistory.record(this@PlayerActivity, error.errorCodeName)
+                            val message = playbackErrorMessage(error, audioOnly = false)
+                            Toast.makeText(this@PlayerActivity, message, Toast.LENGTH_LONG).show()
                         }
                     })
                     if (controller.currentMediaItem?.mediaId != "video:$uri") {
@@ -158,7 +160,8 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onDestroy() {
         activeController = null
-        playerView.player = null
+        // onCreate may finish before the view exists when it receives an unusable URI.
+        if (::playerView.isInitialized) playerView.player = null
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
         super.onDestroy()

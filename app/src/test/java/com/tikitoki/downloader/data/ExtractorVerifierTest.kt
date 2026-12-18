@@ -107,4 +107,26 @@ class ExtractorVerifierTest {
         assertTrue(error is ExtractorVerifier.VerificationResult.Error)
         assertEquals("File not found", error.message)
     }
+
+    @Test
+    fun readsTheYtDlpLineFromOfficialChecksums() {
+        val hash = "a".repeat(64)
+        val listing =
+            """
+            ${"b".repeat(64)}  yt-dlp.exe
+            $hash  yt-dlp
+            ${"c".repeat(64)}  yt-dlp_linux
+            """.trimIndent()
+        assertEquals(hash, ExtractorVerifier.parseChecksums(listing))
+        assertEquals(null, ExtractorVerifier.parseChecksums("$hash  yt-dlp_macos"))
+        assertEquals(null, ExtractorVerifier.parseChecksums("not-a-hash  yt-dlp"))
+    }
+
+    @Test
+    fun onlyReleaseTagsMayBuildTheChecksumUrl() {
+        assertTrue(ExtractorVerifier.isReleaseVersion("2026.12.01"))
+        assertTrue(ExtractorVerifier.isReleaseVersion("2026.12.01.1"))
+        assertFalse(ExtractorVerifier.isReleaseVersion("2026.12.01/../../x"))
+        assertFalse(ExtractorVerifier.isReleaseVersion("latest"))
+    }
 }

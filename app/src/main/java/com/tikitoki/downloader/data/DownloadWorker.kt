@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.webkit.MimeTypeMap
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -157,45 +158,45 @@ class DownloadWorker(
                         delay(1000)
                     }
                 }
-            val file =
-                source.downloadToCache(
-                    VideoEntry(item.videoId, DownloadInputPolicy.canonicalUrl(item.videoUrl), item.title, item.thumbnail),
-                    DownloadInputPolicy.safeFormatId(item.formatId),
-                    onSpeed = { speed -> if (!isStopped) DownloadTelemetry.update(item.videoId, speed) },
-                ) { percent ->
-                    if (!isStopped) {
-                        activeProgress[item.videoId] = percent
-                        val timestamp = System.currentTimeMillis()
-                        val intervalElapsed =
-                            timestamp - (lastDbUpdates[item.videoId] ?: 0L) >= PROGRESS_DB_INTERVAL_MS
-                        if (
-                            shouldPersistDownloadProgress(
-                                lastDbProgress[item.videoId],
-                                percent,
-                                intervalElapsed,
-                            )
-                        ) {
-                            lastDbUpdates[item.videoId] = timestamp
-                            lastDbProgress[item.videoId] = percent
-                            // A single consumer persists progress without blocking the extractor callback.
-                            progressUpdates.trySend(percent)
-                        }
-                        val last = lastNotification.get()
-                        if (timestamp - last >= 1000 && lastNotification.compareAndSet(last, timestamp)) {
-                            runCatching {
-                                NotificationManagerCompat
-                                    .from(
-                                        applicationContext,
-                                    ).notify(901, notification("Descargando ${activeIds.size} videos").notification)
-                            }
+            val entry =
+                VideoEntry(item.videoId, DownloadInputPolicy.canonicalUrl(item.videoUrl), item.title, item.thumbnail)
+            val format = DownloadInputPolicy.safeFormatId(item.formatId)
+            val onSpeed: (String) -> Unit = { speed -> if (!isStopped) DownloadTelemetry.update(item.videoId, speed) }
+            val onProgress: (Int) -> Unit = { percent ->
+                if (!isStopped) {
+                    activeProgress[item.videoId] = percent
+                    val timestamp = System.currentTimeMillis()
+                    val intervalElapsed =
+                        timestamp - (lastDbUpdates[item.videoId] ?: 0L) >= PROGRESS_DB_INTERVAL_MS
+                    if (
+                        shouldPersistDownloadProgress(
+                            lastDbProgress[item.videoId],
+                            percent,
+                            intervalElapsed,
+                        )
+                    ) {
+                        lastDbUpdates[item.videoId] = timestamp
+                        lastDbProgress[item.videoId] = percent
+                        // A single consumer persists progress without blocking the extractor callback.
+                        progressUpdates.trySend(percent)
+                    }
+                    val last = lastNotification.get()
+                    if (timestamp - last >= 1000 && lastNotification.compareAndSet(last, timestamp)) {
+                        runCatching {
+                            NotificationManagerCompat
+                                .from(
+                                    applicationContext,
+                                ).notify(901, notification("Descargando ${activeIds.size} videos").notification)
                         }
                     }
                 }
-            if (isStopped) {
-                file.delete()
-                return
             }
-            if (dao.find(item.videoId)?.status != DownloadState.DOWNLOADING) {
+            val downloaded = source.downloadToCache(entry, format, onSpeed = onSpeed, onProgress = onProgress)
+            // Stop when the worker was stopped or the user paused/cancelled, before and after the check.
+            var wanted = !isStopped && dao.find(item.videoId)?.status == DownloadState.DOWNLOADING
+            val file = if (wanted) playableFile(item, downloaded, onSpeed, onProgress) else downloaded
+            wanted = wanted && !isStopped && dao.find(item.videoId)?.status == DownloadState.DOWNLOADING
+            if (!wanted) {
                 file.delete()
                 return
             }
@@ -269,6 +270,66 @@ class DownloadWorker(
             lastDbProgress.remove(item.videoId)
             stopMonitor?.cancel()
         }
+    }
+
+    /**
+     * A finished video that this phone cannot decode (H.265/AV1/VP9 without a decoder, or Opus
+     * audio inside MP4) is downloaded once more as H.264 + AAC. If that is not available, the
+     * original file is kept: it is still better than nothing and the player explains the cause.
+     */
+    private suspend fun playableFile(
+        item: DownloadRecord,
+        file: File,
+        onSpeed: (String) -> Unit,
+        onProgress: (Int) -> Unit,
+    ): File {
+        val skip =
+            PlaybackKind.isAudio(item.formatId, null, file.name) ||
+                !CompatibleCodecsSetting.enabled(applicationContext)
+        val problem =
+            if (skip) {
+                null
+            } else {
+                MediaCompatibility.check(file)
+            }
+        val original = File(file.parentFile, "${file.nameWithoutExtension}.original.${file.extension}")
+        val result =
+            if (problem == null || !file.renameTo(original)) {
+                file
+            } else {
+                DiagnosticHistory.record(applicationContext, "${problem.diagnostic}. Se intenta otra versión.")
+                compatibleRetry(item, onSpeed, onProgress)?.also { original.delete() } ?: original
+            }
+        return result
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun compatibleRetry(
+        item: DownloadRecord,
+        onSpeed: (String) -> Unit,
+        onProgress: (Int) -> Unit,
+    ): File? {
+        val url = DownloadInputPolicy.canonicalUrl(item.videoUrl)
+        val entry = VideoEntry(item.videoId, url, item.title, item.thumbnail)
+        val retry =
+            try {
+                source.downloadToCache(
+                    entry,
+                    DownloadInputPolicy.safeFormatId(item.formatId),
+                    strictCompatible = true,
+                    onSpeed = onSpeed,
+                    onProgress = onProgress,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val reason = MetadataSanitizer.error(e.message)
+                DiagnosticHistory.record(applicationContext, "No hay versión compatible: $reason")
+                null
+            }
+        val playable = retry != null && !isStopped && MediaCompatibility.check(retry) == null
+        if (!playable) retry?.delete()
+        return if (playable) retry else null
     }
 
     private fun notification(message: String): ForegroundInfo {
@@ -367,7 +428,12 @@ class DownloadWorker(
                     folder.findFile(metadata.account)?.takeIf { it.isDirectory }
                         ?: folder.createDirectory(metadata.account)
                         ?: error("No se pudo crear la carpeta de la cuenta.")
-                accountFolder.createFile(metadata.mime, metadata.displayName)
+                // Use the MIME Android derives from the extension so the provider does not append
+                // a second one (for example "song.opus.ogg").
+                val extension = metadata.displayName.substringAfterLast('.', "")
+                val safMime =
+                    MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) ?: "application/octet-stream"
+                accountFolder.createFile(safMime, metadata.displayName)
                     ?: error("No se pudo crear el archivo en la carpeta seleccionada.")
             }
         try {

@@ -29,7 +29,7 @@ class PlaybackService : MediaSessionService() {
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                     .setAudioProcessors(arrayOf<AudioProcessor>(SpectrumAudioProcessor()))
                     .build()
-        }
+        }.setEnableDecoderFallback(true) // Try the next decoder when the first one cannot start.
         val player = ExoPlayer.Builder(this, renderers)
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000)
