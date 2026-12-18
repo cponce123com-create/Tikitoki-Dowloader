@@ -77,6 +77,16 @@ class DownloadWorker(
     private val lastDbUpdates = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val lastDbProgress = java.util.concurrent.ConcurrentHashMap<String, Int>()
     private val activeProgress = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val compatibleRetries =
+        java.util.concurrent.ConcurrentHashMap
+            .newKeySet<String>()
+    private val progressMessage: String
+        get() =
+            if (compatibleRetries.isEmpty()) {
+                "Descargando ${activeIds.size} videos"
+            } else {
+                "Descargando versión compatible (H.264)"
+            }
     private val lastNotification =
         java.util.concurrent.atomic
             .AtomicLong(0)
@@ -140,7 +150,7 @@ class DownloadWorker(
             }
         try {
             activeProgress[item.videoId] = 0
-            setForeground(notification("Descargando ${activeIds.size} videos"))
+            setForeground(notification(progressMessage))
             stopMonitor =
                 progressScope.launch {
                     // CoroutineWorker.onStopped is final. Observe cancellation from a
@@ -186,7 +196,7 @@ class DownloadWorker(
                             NotificationManagerCompat
                                 .from(
                                     applicationContext,
-                                ).notify(901, notification("Descargando ${activeIds.size} videos").notification)
+                                ).notify(901, notification(progressMessage).notification)
                         }
                     }
                 }
@@ -261,7 +271,7 @@ class DownloadWorker(
                     NotificationManagerCompat
                         .from(
                             applicationContext,
-                        ).notify(901, notification("Descargando ${activeIds.size} videos").notification)
+                        ).notify(901, notification(progressMessage).notification)
                 } catch (_: SecurityException) {
                     // Notification permission can be revoked at any time.
                 }
@@ -311,6 +321,8 @@ class DownloadWorker(
     ): File? {
         val url = DownloadInputPolicy.canonicalUrl(item.videoUrl)
         val entry = VideoEntry(item.videoId, url, item.title, item.thumbnail)
+        compatibleRetries.add(item.videoId)
+        runCatching { setForeground(notification(progressMessage)) }
         val retry =
             try {
                 source.downloadToCache(
@@ -321,12 +333,14 @@ class DownloadWorker(
                     onProgress = onProgress,
                 )
             } catch (e: CancellationException) {
+                compatibleRetries.remove(item.videoId)
                 throw e
             } catch (e: Exception) {
                 val reason = MetadataSanitizer.error(e.message)
                 DiagnosticHistory.record(applicationContext, "No hay versión compatible: $reason")
                 null
             }
+        compatibleRetries.remove(item.videoId)
         val playable = retry != null && !isStopped && MediaCompatibility.check(retry) == null
         if (!playable) retry?.delete()
         return if (playable) retry else null
