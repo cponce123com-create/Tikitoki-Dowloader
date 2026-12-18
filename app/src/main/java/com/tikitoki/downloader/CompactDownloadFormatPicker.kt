@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tikitoki.downloader.data.DownloadFormatPlan
 import com.tikitoki.downloader.data.FormatChoice
+import com.tikitoki.downloader.data.FormatFailures
 import com.tikitoki.downloader.data.FormatInspection
 import com.tikitoki.downloader.data.FormatOptions
 import com.tikitoki.downloader.data.VideoEntry
@@ -177,6 +179,13 @@ private fun FormatStatus(
                 else -> R.string.format_no_video
             }
         Text(stringResource(empty), color = TechMuted)
+        // Show the real cause so it can be reported, not only "try again".
+        val reason = inspected.firstNotNullOfOrNull { FormatFailures.message(it.video.id) }
+        if (failed == total && reason != null) {
+            SelectionContainer {
+                Text(reason, color = TechMuted, style = MaterialTheme.typography.bodySmall)
+            }
+        }
     }
 }
 
