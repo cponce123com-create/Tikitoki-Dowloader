@@ -278,11 +278,13 @@ class UniversalMediaSource(
     ): List<FormatChoice> =
         withContext(Dispatchers.IO) {
             ready()
+            val url = DownloadInputPolicy.canonicalUrl(video.url)
             val info =
-                ExtractorAccess.useEngine {
-                    YoutubeDL.getInstance().getInfo(
-                        DownloadInputPolicy.canonicalUrl(video.url),
-                    )
+                try {
+                    ExtractorAccess.useEngine { YoutubeDL.getInstance().getInfo(url) }
+                } catch (error: LinkageError) {
+                    DiagnosticHistory.record(app, error.javaClass.name)
+                    return@withContext basicFormats(url)
                 }
             val duration = video.durationSeconds.takeIf { it > 0 } ?: info.duration
             if (compact) {
@@ -291,6 +293,28 @@ class UniversalMediaSource(
                 FormatOptions.individual(app, info.formats.orEmpty(), duration)
             }
         }
+
+    // Query real streams without loading the reflective VideoInfo mapper.
+    private fun basicFormats(url: String): List<FormatChoice> {
+        val request = YoutubeDLRequest(url).addOption("--no-playlist").addOption("--dump-single-json")
+        val response = ExtractorAccess.useEngine { YoutubeDL.getInstance().execute(request) }
+        check(response.exitCode == 0) { "No se pudieron consultar las pistas." }
+        val tracks = availableTracks(JSONObject(response.out))
+        return buildList {
+            if (tracks.video && tracks.audio) {
+                add(FormatChoice(TikTokVideoSource.DEFAULT_FORMAT, app.getString(com.tikitoki.downloader.R.string.format_video_best)))
+            }
+            if (tracks.audio) {
+                add(
+                    FormatChoice(
+                        com.tikitoki.downloader.domain.Mp3Preset.DEFAULT_ID,
+                        app.getString(com.tikitoki.downloader.R.string.format_audio_mp3),
+                        isAudio = true,
+                    ),
+                )
+            }
+        }
+    }
 
     /** Consults the public playlist tab; entries are playlists, not individual videos. */
     internal suspend fun channelPlaylistsJson(): String =
@@ -310,4 +334,19 @@ class UniversalMediaSource(
             check(response.exitCode == 0 && response.out.isNotBlank())
             response.out
         }
+}
+
+internal data class AvailableTracks(val video: Boolean, val audio: Boolean)
+
+internal fun availableTracks(info: JSONObject): AvailableTracks {
+    val formats = info.optJSONArray("formats") ?: return AvailableTracks(false, false)
+    var video = false
+    var audio = false
+    for (index in 0 until formats.length()) {
+        val format = formats.optJSONObject(index) ?: continue
+        if (format.optBoolean("has_drm")) continue
+        video = video || format.optString("vcodec") !in setOf("", "none", "null")
+        audio = audio || format.optString("acodec") !in setOf("", "none", "null")
+    }
+    return AvailableTracks(video, audio)
 }
