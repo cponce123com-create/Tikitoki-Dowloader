@@ -22,3 +22,7 @@
 # Rhino incluye una conversión opcional de JavaBeans no disponible en Android.
 # Debe verificarse en dispositivo que los extractores usados no requieran esa ruta.
 -dontwarn java.beans.**
+
+# getInfo usa Jackson y tipos genéricos en la versión minificada.
+-keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
+-keep class com.fasterxml.jackson.** { *; }

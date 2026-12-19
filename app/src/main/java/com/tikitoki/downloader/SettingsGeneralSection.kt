@@ -9,6 +9,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -62,7 +64,17 @@ internal fun SettingsGeneralSection(
     Text(stringResource(R.string.settings_app_update), style = MaterialTheme.typography.titleMedium)
     val context = LocalContext.current
     val updateStatus = remember { context.getSharedPreferences("extractor_status", android.content.Context.MODE_PRIVATE) }
-    val lastResult = updateStatus.getString("last_result", "Actualización aún no ejecutada.")
+    fun snapshot() = updateStatus.getString("last_result", null) to updateStatus.getLong("last_success", 0L)
+    val status = remember(updateStatus) { mutableStateOf(snapshot()) }
+    DisposableEffect(updateStatus) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            status.value = snapshot()
+        }
+        updateStatus.registerOnSharedPreferenceChangeListener(listener)
+        status.value = snapshot()
+        onDispose { updateStatus.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val (lastResult, lastSuccess) = status.value
     Text(
         stringResource(
             if (lastResult?.startsWith("Falló") == true) {
@@ -75,7 +87,6 @@ internal fun SettingsGeneralSection(
         ),
         color = TechMuted,
     )
-    val lastSuccess = updateStatus.getLong("last_success", 0L)
     if (lastSuccess > 0L) {
         Text(
             stringResource(

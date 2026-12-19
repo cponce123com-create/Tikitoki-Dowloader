@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## 0.5.6
+
+- El motor se revisa automáticamente al abrir si han pasado 24 horas, también con datos móviles. Las descargas en espera ya no bloquean la revisión.
+- Si falla la carga del lector de formatos, se consultan las pistas de YouTube directamente para ofrecer video o MP3.
+
 ## 0.5.5
 
 - Cuando no se pueden leer los formatos de un video, la hoja de descarga muestra la causa real (se puede seleccionar y copiar) además de «Vuelve a intentar».

@@ -848,7 +848,7 @@ internal fun AppNavigationContent(state: AppNavigationState) {
                             },
                             onUpdateExtractor = {
                                 ExtractorUpdateWorker.updateNow(context)
-                                message = "Actualización solicitada. Se ejecutará sin descargas pendientes."
+                                message = "Revisión en segundo plano. Las descargas continuarán sin interrupciones."
                             },
                             onChooseFolder = { onChooseFolder() },
                             onResetFolder = {
