@@ -46,7 +46,7 @@ class ExtractorUpdateWorker(
                         val binary = ExtractorRecovery.binary(applicationContext)
                         ExtractorRecovery.snapshot(applicationContext)
                         ExtractorRollback.run(binary, restoreMetadata = { ExtractorRecovery.restoreMetadata(applicationContext) }) {
-                            updated = engine.updateYoutubeDL(applicationContext, YoutubeDL.UpdateChannel.STABLE)
+                            updated = engine.updateYoutubeDL(applicationContext, approvedReleaseChannel)
                             if (!ExtractorVerifier.verifyAndLog(applicationContext)) {
                                 throw SecurityException("Versión de yt-dlp sin hash aprobado")
                             }
@@ -92,6 +92,8 @@ class ExtractorUpdateWorker(
 
     companion object {
         private const val WORK = "tikitoki_extractor_update"
+        private val approvedReleaseChannel =
+            YoutubeDL.UpdateChannel("https://api.github.com/repos/yt-dlp/yt-dlp/releases/tags/2026.12.06")
 
         internal fun updateDue(last: Long, now: Long): Boolean =
             last <= 0L || now < last || now - last >= TimeUnit.HOURS.toMillis(24)

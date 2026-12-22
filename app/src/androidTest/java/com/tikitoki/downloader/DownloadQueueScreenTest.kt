@@ -58,6 +58,7 @@ class DownloadQueueScreenTest {
                 onPause = { pauseCalls++ },
                 onResume = { resumeCalls++ },
                 onCancel = { cancelledId = it },
+                onRetryFailed = {},
             )
         }
 
@@ -67,5 +68,42 @@ class DownloadQueueScreenTest {
         assertEquals(1, pauseCalls)
         assertEquals(1, resumeCalls)
         assertEquals("test-active", cancelledId)
+    }
+
+    @Test
+    fun failedDownloadShowsReasonAndCanBeRetried() {
+        var retries = 0
+        val record =
+            DownloadRecord(
+                videoId = "failed-video",
+                videoUrl = "https://youtu.be/Geqmpq0tjNU",
+                title = "Video fallido",
+                thumbnail = null,
+                formatId = "best",
+                status = DownloadState.FAILED,
+                error = "Requested format is not available",
+            )
+        compose.setContent {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            DownloadQueueScreen(
+                records = listOf(record),
+                themeChoice = "Oscuro",
+                insets = PaddingValues(0.dp),
+                message = "",
+                thumbnailResolver = VideoThumbnailResolver(context),
+                downloadSpeeds = emptyMap(),
+                onSettings = {},
+                onPause = {},
+                onResume = {},
+                onCancel = {},
+                onRetryFailed = { retries++ },
+            )
+        }
+        compose.onNodeWithText("Video fallido").assertExists()
+        compose
+            .onNodeWithText("El formato elegido ya no está disponible. Analiza el enlace y elige otro formato.")
+            .assertExists()
+        compose.onNodeWithText("Reintentar fallidas").performClick()
+        assertEquals(1, retries)
     }
 }

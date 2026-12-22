@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
         val crash = CrashReport.takePending(applicationContext)
         if (crash != null) DiagnosticHistory.record(applicationContext, CrashReport.summary(crash))
         ExtractorUpdateWorker.schedule(applicationContext)
+        ExtractorUpdateWorker.updateNow(applicationContext)
         ProfileMonitor.schedule(applicationContext)
         lifecycleScope.launch {
             val pending =

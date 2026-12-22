@@ -12,6 +12,8 @@ class ExtractorVerifierTest {
     fun onlyPinnedArtifactHashesReturnAnApprovedVersion() {
         val bundledHash = "89a0d9058ea9018e380b7771898ff46e393a1986dcd13fef331693c87ce1fca4"
         assertEquals("2025.11.12", ExtractorVerifier.approvedVersion(bundledHash))
+        val officialHash = "72dc239eb5d7706361f166198753981d5353ef2d44672d0a5034a57ce595b26d"
+        assertEquals("2026.12.06", ExtractorVerifier.approvedVersion(officialHash))
         assertEquals(null, ExtractorVerifier.approvedVersion("0".repeat(bundledHash.length)))
     }
 

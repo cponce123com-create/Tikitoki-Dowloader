@@ -41,6 +41,7 @@ import com.tikitoki.downloader.data.DownloadRecord
 import com.tikitoki.downloader.data.DownloadState
 import com.tikitoki.downloader.data.VideoEntry
 import com.tikitoki.downloader.data.VideoThumbnailResolver
+import com.tikitoki.downloader.data.downloadFailureMessage
 import com.tikitoki.downloader.domain.DownloadIdentity
 import com.tikitoki.downloader.domain.ThumbnailUrls
 import com.tikitoki.downloader.ui.TechBorder
@@ -134,9 +135,9 @@ internal fun DownloadHistoryCard(
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(5.dp), color = TechPurple)
                     }
                 }
-                if (!record.error.isNullOrBlank()) {
+                if (record.status == DownloadState.FAILED) {
                     Text(
-                        "No se pudo completar. Revisa la conexión.",
+                        downloadFailureMessage(record.error),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.labelSmall,
                     )

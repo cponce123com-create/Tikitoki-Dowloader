@@ -710,6 +710,7 @@ internal fun AppNavigationContent(state: AppNavigationState) {
                         message = "Descarga cancelada."
                     }
                 },
+                onRetryFailed = { downloadsViewModel.retryFailed() },
             )
         } else if (tab == 2) {
             LibraryScreen(
