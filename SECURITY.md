@@ -16,6 +16,8 @@ Revisar permisos y enlaces entrantes, integridad y origen de dependencias y actu
 
 ## Actualizaciones de yt-dlp
 
-La aplicación verifica el SHA-256 del ejecutable instalado contra un manifiesto versionado en `ExtractorVerifier`. La versión incluida por `youtubedl-android:0.18.1` es `2025.11.12` y su hash aprobado es `89a0d9058ea9018e380b7771898ff46e393a1986dcd13fef331693c87ce1fca4`. Las versiones desconocidas o con hash distinto se rechazan y activan el rollback.
+La aplicación descarga yt-dlp solo desde la release estable oficial (`github.com/yt-dlp/yt-dlp/releases/latest`) y compara su SHA-256 con el `SHA2-256SUMS` de esa misma release **antes** de instalarlo y de ejecutarlo (`EngineRelease`, `EngineUpdater`). Si el hash no coincide, se descarta. Si el motor nuevo no arranca, `ExtractorRollback` restaura el anterior.
 
-Esta verificación autentica el artefacto que el proyecto ha aprobado, pero no sustituye la revisión del origen de una nueva release. Toda actualización de `youtubedl-android` debe añadir primero el hash exacto del binario empaquetado, sus pruebas de regresión y una revisión de seguridad antes de publicarse.
+Esta verificación detecta descargas dañadas o alteradas en tránsito. Como el hash y el archivo vienen del mismo origen, no protege si la propia cuenta de yt-dlp en GitHub fuera comprometida.
+
+Las conexiones a GitHub exigen una de las autoridades raíz listadas en `network_security_config.xml`. El workflow **Vigilar motor** compara cada día esos pines con los certificados reales; si falla, los usuarios dejarán de recibir motores nuevos y hay que publicar una versión con los pines corregidos. Los APK de depuración no aplican los pines, por lo que ese fallo solo se ve en la versión publicada.

@@ -47,6 +47,13 @@
                 <data android:scheme="https" android:host="vm.tiktok.com" />
                 <data android:scheme="https" android:host="vt.tiktok.com" />
             </intent-filter>
+        </activity>
+        <!-- Floating window over the app that shares the link: its own task, never in Recents. -->
+        <activity android:name=".ShareActivity" android:exported="true"
+            android:theme="@style/Theme.Tikitoki.Share"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

@@ -11,11 +11,13 @@ import com.tikitoki.downloader.domain.MediaPlatform
 import com.tikitoki.downloader.domain.LinkParseResult
 import com.tikitoki.downloader.domain.TikTokLinkParser
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class ProfileUiState(
     val videos: List<VideoEntry> = emptyList(),
@@ -99,13 +101,14 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         }
         inspectionJob = viewModelScope.launch {
             try {
+                withContext(Dispatchers.IO) { EngineUpdater.ensureFresh(getApplication()) }
                 if (media.collection) {
                     val page = fetchPage(media, 1)
                     if (token != generation) return@launch
                     mutableState.value = ProfileUiState(profileImage = mutableState.value.profileImage ?: page.profileImage)
                     processPage(page, token)
                 } else {
-                    val first = EngineFallback(
+                    val chain = EngineFallback(
                         primary = {
                             if (media.platform == MediaPlatform.TIKTOK && parsed is LinkParseResult.Success)
                                 source.inspect(parsed.link, forceRefresh)
@@ -114,7 +117,8 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
                         alternatives = if (media.platform == MediaPlatform.YOUTUBE)
                             listOf("newpipe" to suspend { listOf(newPipe.inspectVideo(media.url)) })
                         else emptyList()
-                    ).execute()
+                    )
+                    val first = withEngineHealing(getApplication(), { token == generation }) { chain.execute() }
                     if (token == generation) mutableState.value = ProfileUiState(videos = first.distinctBy { it.id }, totalVideos = first.size)
                 }
             } catch (e: CancellationException) { throw e }

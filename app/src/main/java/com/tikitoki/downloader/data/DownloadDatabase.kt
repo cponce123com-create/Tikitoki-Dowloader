@@ -230,6 +230,14 @@ interface DownloadDao {
         now: Long = System.currentTimeMillis(),
     )
 
+    @Query("UPDATE downloads SET title = :title, thumbnail = :thumbnail, videoUrl = :url WHERE videoId = :id")
+    suspend fun describe(
+        id: String,
+        title: String,
+        thumbnail: String?,
+        url: String,
+    )
+
     @Query("UPDATE downloads SET status = 'COMPLETED', progress = 100, savedUri = :uri, error = NULL, updatedAt = :now WHERE videoId = :id")
     suspend fun completed(
         id: String,
