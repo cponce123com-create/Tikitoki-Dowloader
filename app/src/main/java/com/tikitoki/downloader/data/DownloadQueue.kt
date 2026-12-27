@@ -87,14 +87,8 @@ object DownloadQueue {
                                 java.util.UUID
                                     .randomUUID()
                                     .toString()
-                            dao.insertBatch(
-                                DownloadBatch(
-                                    batchId = batchId,
-                                    createdAt = System.currentTimeMillis(),
-                                    duplicates = duplicates,
-                                    acknowledged = !announce,
-                                ),
-                            )
+                            val created = System.currentTimeMillis()
+                            dao.insertBatch(DownloadBatch(batchId, created, duplicates, acknowledged = !announce))
                             dao.insertBatchItems(records.map { DownloadBatchItem(batchId, it.videoId) })
                         }
                         EnqueueSummary(records.size, duplicates)

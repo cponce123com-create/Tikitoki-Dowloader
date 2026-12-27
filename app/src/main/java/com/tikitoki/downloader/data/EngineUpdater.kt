@@ -196,8 +196,12 @@ internal suspend fun <T> withEngineHealing(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        if (!stillWanted() || !EngineFreshness.mayFix(e)) throw e
-        val healed = withContext(Dispatchers.IO) { EngineUpdater.healedSince(context, before) }
+        val healed =
+            if (stillWanted() && EngineFreshness.mayFix(e)) {
+                withContext(Dispatchers.IO) { EngineUpdater.healedSince(context, before) }
+            } else {
+                false
+            }
         if (healed && stillWanted()) block() else throw e
     }
 }

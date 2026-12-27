@@ -52,6 +52,7 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     private var retryingPartial = false
 
     private suspend fun fetchPage(media: MediaLink, page: Int): ScanPage {
+        withContext(Dispatchers.IO) { EngineUpdater.ensureFresh(getApplication()) }
         var last: Exception? = null
         repeat(4) { attempt ->
             try {
@@ -101,7 +102,6 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         }
         inspectionJob = viewModelScope.launch {
             try {
-                withContext(Dispatchers.IO) { EngineUpdater.ensureFresh(getApplication()) }
                 if (media.collection) {
                     val page = fetchPage(media, 1)
                     if (token != generation) return@launch
@@ -139,6 +139,7 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         chain: EngineFallback<List<VideoEntry>>,
         token: Int,
     ) {
+        withContext(Dispatchers.IO) { EngineUpdater.ensureFresh(getApplication()) }
         val found = withEngineHealing(getApplication(), { token == generation }) { chain.execute() }
         if (token == generation) {
             mutableState.value = ProfileUiState(videos = found.distinctBy { it.id }, totalVideos = found.size)
