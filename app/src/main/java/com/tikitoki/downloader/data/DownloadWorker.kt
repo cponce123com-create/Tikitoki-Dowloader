@@ -94,15 +94,10 @@ class DownloadWorker(
     override suspend fun doWork(): Result =
         withContext(Dispatchers.IO) {
             try {
-                // Android may reject starting a dataSync foreground service while its
-                // time quota is exhausted. Keep the queue intact and let WorkManager
-                // retry with the request's exponential backoff instead of failing it.
-                try {
-                    setForeground(notification("Preparando descargas"))
-                } catch (e: IllegalStateException) {
-                    DiagnosticHistory.record(applicationContext, e.message)
-                    return@withContext Result.retry()
-                }
+                // Without the notification Android limits the job to about ten minutes; an
+                // interrupted download goes back to the queue and resumes from its .part file.
+                tryForeground(notification("Preparando descargas"))
+                EngineUpdater.ensureFresh(applicationContext)
                 ActiveDownloadProcesses.workerLock.withLock {
                     // A cancelled worker may still be stopping yt-dlp; never overlap replacements.
                     while (activeIds.isNotEmpty() && !isStopped) delay(250)
@@ -150,7 +145,7 @@ class DownloadWorker(
             }
         try {
             activeProgress[item.videoId] = 0
-            setForeground(notification(progressMessage))
+            tryForeground(notification(progressMessage))
             stopMonitor =
                 progressScope.launch {
                     // CoroutineWorker.onStopped is final. Observe cancellation from a
@@ -201,7 +196,10 @@ class DownloadWorker(
                     }
                 }
             }
-            val downloaded = source.downloadToCache(entry, format, onSpeed = onSpeed, onProgress = onProgress)
+            val downloaded =
+                withEngineHealing(applicationContext, { !isStopped }) {
+                    source.downloadToCache(entry, format, onSpeed = onSpeed, onProgress = onProgress)
+                }
             // Stop when the worker was stopped or the user paused/cancelled, before and after the check.
             var wanted = !isStopped && dao.find(item.videoId)?.status == DownloadState.DOWNLOADING
             val file = if (wanted) playableFile(item, downloaded, onSpeed, onProgress) else downloaded
@@ -211,12 +209,16 @@ class DownloadWorker(
                 return
             }
             DownloadTelemetry.remove(item.videoId)
+            val described = QuickLink.describe(item, file)
+            if (described != item) {
+                dao.describe(item.videoId, described.title, described.thumbnail, described.videoUrl)
+            }
             var batches = emptyList<String>()
             val recorded =
                 publishAndRecordDownload(
                     publish = {
                         try {
-                            publishVideo(applicationContext, file, item)
+                            publishVideo(applicationContext, file, described)
                         } finally {
                             file.delete()
                         }

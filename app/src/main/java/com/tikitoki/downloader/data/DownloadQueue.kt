@@ -35,9 +35,11 @@ object DownloadQueue {
         formatId: String = TikTokVideoSource.DEFAULT_FORMAT,
     ): EnqueueSummary = enqueue(context, videos.map { DownloadSelection(it, formatId) })
 
+    /** @param announce false when the user queued from another app: no summary dialog piles up here. */
     internal suspend fun enqueue(
         context: Context,
         selections: List<DownloadSelection>,
+        announce: Boolean = true,
     ): EnqueueSummary =
         withContext(Dispatchers.IO) {
             mutationLock.withLock {
@@ -85,7 +87,8 @@ object DownloadQueue {
                                 java.util.UUID
                                     .randomUUID()
                                     .toString()
-                            dao.insertBatch(DownloadBatch(batchId, System.currentTimeMillis(), duplicates))
+                            val created = System.currentTimeMillis()
+                            dao.insertBatch(DownloadBatch(batchId, created, duplicates, acknowledged = !announce))
                             dao.insertBatchItems(records.map { DownloadBatchItem(batchId, it.videoId) })
                         }
                         EnqueueSummary(records.size, duplicates)

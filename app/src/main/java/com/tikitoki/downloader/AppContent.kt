@@ -72,7 +72,7 @@ import kotlinx.coroutines.withContext
 private const val CLIPBOARD_DEBOUNCE_MS = 500L
 private const val ON_SURFACE_COLOR = 0xFFF4F4F7
 
-private val TikitokiColors =
+internal val TikitokiColors =
     darkColorScheme(
         primary = TechPurple,
         onPrimary = Color.White,

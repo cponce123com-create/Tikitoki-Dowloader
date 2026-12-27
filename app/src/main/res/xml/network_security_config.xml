@@ -5,11 +5,26 @@
         <trust-anchors><certificates src="system" /></trust-anchors>
     </base-config>
 
+    <!--
+        GitHub delivers the download engine. These pins are certificate authority roots, not server or
+        intermediate certificates: GitHub renews those often, and outdated pins make Android refuse
+        every engine update. scripts/verify_engine_channel.py checks them against the live servers daily.
+    -->
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">github.com</domain>
         <pin-set expiration="2027-12-31">
-            <pin digest="SHA-256">8gWWkWa8AfAz0khtRYRodss7ieQPpu8Sd7DppK94eVo=</pin>
-            <pin digest="SHA-256">ZSagvDzjltLkewXEBuDxIzpW/dpVw1Juvvmd0hhkzdY=</pin>
+            <!-- ISRG Root X1, ISRG Root X2, ISRG Root YR (Let's Encrypt) -->
+            <pin digest="SHA-256">C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=</pin>
+            <pin digest="SHA-256">diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=</pin>
+            <pin digest="SHA-256">fk6IOKit1ild5647BH06ujSIq5XbCgqlbYl6ANhhi88=</pin>
+            <!-- USERTrust ECC, USERTrust RSA, Sectigo Root E46, Sectigo Root R46 -->
+            <pin digest="SHA-256">ICGRfpgmOUXIWcQ/HXPLQTkFPEFPoDyjvH7ohhQpjzs=</pin>
+            <pin digest="SHA-256">x4QzPSC810K5/cMjb05Qm4k3Bw5zBn4lTdO/nEW/Td4=</pin>
+            <pin digest="SHA-256">sLVjNUaFYfW7n6EtgBeEpjOlcnBdNPMrZDRF36iwBdE=</pin>
+            <pin digest="SHA-256">Douxi77vs4G+Ib/BogbTFymEYq0QSFXwSgVCaZcI09Q=</pin>
+            <!-- DigiCert Global Root G2, DigiCert Global Root G3 -->
+            <pin digest="SHA-256">i7WTqTvh0OioIruIfFR4kMPnBqrS2rdiVPl/s2uC/CY=</pin>
+            <pin digest="SHA-256">uUwZgwDOxcBXrQcntwu+kYFpkiVkOaezL0WYEZ3anJc=</pin>
         </pin-set>
         <trust-anchors><certificates src="system" /></trust-anchors>
     </domain-config>
@@ -19,8 +34,18 @@
         <domain includeSubdomains="true">raw.githubusercontent.com</domain>
         <domain includeSubdomains="true">objects.githubusercontent.com</domain>
         <pin-set expiration="2027-12-31">
-            <pin digest="SHA-256">lNuax9RNol8Xx1GETur9frjXt+himsZHCLKOginvFyw=</pin>
-            <pin digest="SHA-256">LoMHBotttiDko50Gi13uXW71eIy7LAttI+rYT8wXF4w=</pin>
+            <!-- ISRG Root X1, ISRG Root X2, ISRG Root YR (Let's Encrypt) -->
+            <pin digest="SHA-256">C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=</pin>
+            <pin digest="SHA-256">diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=</pin>
+            <pin digest="SHA-256">fk6IOKit1ild5647BH06ujSIq5XbCgqlbYl6ANhhi88=</pin>
+            <!-- USERTrust ECC, USERTrust RSA, Sectigo Root E46, Sectigo Root R46 -->
+            <pin digest="SHA-256">ICGRfpgmOUXIWcQ/HXPLQTkFPEFPoDyjvH7ohhQpjzs=</pin>
+            <pin digest="SHA-256">x4QzPSC810K5/cMjb05Qm4k3Bw5zBn4lTdO/nEW/Td4=</pin>
+            <pin digest="SHA-256">sLVjNUaFYfW7n6EtgBeEpjOlcnBdNPMrZDRF36iwBdE=</pin>
+            <pin digest="SHA-256">Douxi77vs4G+Ib/BogbTFymEYq0QSFXwSgVCaZcI09Q=</pin>
+            <!-- DigiCert Global Root G2, DigiCert Global Root G3 -->
+            <pin digest="SHA-256">i7WTqTvh0OioIruIfFR4kMPnBqrS2rdiVPl/s2uC/CY=</pin>
+            <pin digest="SHA-256">uUwZgwDOxcBXrQcntwu+kYFpkiVkOaezL0WYEZ3anJc=</pin>
         </pin-set>
         <trust-anchors><certificates src="system" /></trust-anchors>
     </domain-config>

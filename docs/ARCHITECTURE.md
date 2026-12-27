@@ -91,8 +91,10 @@ graph TB
 | `DownloadQueue` | Cola en memoria con persistencia, prioridades, reintentos |
 | `EngineRegistry` | Registro de extractores disponibles (NewPipe, yt-dlp) |
 | `ExtractorAccess` | Facade para acceso a extractores con recuperación automática |
-| `ExtractorRecovery` | Rollback automático si verificación SHA-256 falla |
-| `ExtractorVerifier` | Verifica hash SHA-256 de yt-dlp contra GitHub Releases |
+| `ExtractorRecovery` | Rollback automático si el motor nuevo no arranca |
+| `EngineRelease` | Descarga yt-dlp y su SHA-256 desde la release estable oficial |
+| `EngineUpdater` | Actualiza el motor antes del primer uso, cada día y tras un fallo; reintenta la descarga |
+| `QuickLink` / `SharedMediaReader` | Encola un enlace compartido sin esperar el análisis y lee sus calidades |
 
 ### Workers (WorkManager)
 | Worker | Disparador | Función |
@@ -101,11 +103,12 @@ graph TB
 | `ExtractorUpdateWorker` | Periódico (24h) | Verifica actualizaciones de extractores, smoke test + SHA-256 |
 
 ### Seguridad de Red
-- **Certificate Pinning**: `network_security_config.xml` separa los pin-sets por proveedor y mantiene una clave primaria y otra de respaldo por dominio
-- **Extraction Verification**: SHA-256 del ejecutable empaquetado fijado por versión; versiones desconocidas se rechazan y activan rollback
+- **Certificate Pinning**: `network_security_config.xml` separa los pin-sets por proveedor; los de GitHub son autoridades raíz y se comprueban a diario con `engine-channel.yml`
+- **Extraction Verification**: SHA-256 oficial comprobado antes de instalar o ejecutar el motor descargado
 - **Rollback Automático**: Si verificación falla → `ExtractorRollback` restaura versión anterior
 
 ### Presentación
+- `ShareActivity` es la ventana flotante que recibe los enlaces compartidos; perfiles y listas pasan a `MainActivity`.
 - `MainActivity` se limita al ciclo de vida, intents compartidos, splash y arranque de workers.
 - `AppContent` contiene la composición raíz de Compose; las pantallas y ViewModels permanecen desacoplados del Activity.
 

@@ -1,0 +1,24 @@
+name: Vigilar motor
+
+# Avisa por correo (fallo del workflow) si la app deja de poder actualizar yt-dlp sola.
+on:
+  schedule:
+    - cron: '17 11 * * *'
+  pull_request:
+    paths:
+      - app/src/main/res/xml/network_security_config.xml
+      - scripts/verify_engine_channel.py
+      - .github/workflows/engine-channel.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  engine-channel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Comprobar certificados y release oficial de yt-dlp
+        run: python3 scripts/verify_engine_channel.py

@@ -142,7 +142,7 @@
     <string name="home_analyze">Analizar</string>
     <string name="settings_title">Configuración</string>
     <string name="settings_monitor_frequency">Frecuencia de monitoreo de perfiles</string>
-    <string name="settings_version_label">Baja.pe · v0.5.6</string>
+    <string name="settings_version_label">Baja.pe · v0.6.0</string>
     <string name="settings_app_update">Motor de descarga · actualización automática</string>
     <string name="settings_update_failed">No se pudo actualizar. Inténtalo otra vez.</string>
     <string name="settings_update_complete">Última revisión correcta.</string>
@@ -159,9 +159,9 @@
     <string name="analysis_error_rate_limit">El sitio limitó temporalmente las solicitudes. Espera unos minutos y vuelve a intentarlo.</string>
     <string name="analysis_error_access">El contenido podría ser privado o requerir una sesión autorizada.</string>
     <string name="analysis_error_network">No se pudo conectar. Comprueba tu conexión y vuelve a intentarlo.</string>
-    <string name="analysis_error_update_requested">TikTok devolvió una respuesta que el motor no pudo interpretar. Se solicitó una actualización; requiere una red sin medición y que no haya descargas pendientes. Cuando termine, vuelve a intentar.</string>
-    <string name="analysis_error_update_manual">TikTok devolvió una respuesta que el motor no pudo interpretar. En Ajustes, solicita la actualización del motor con una red sin medición y vuelve a intentar.</string>
-    <string name="analysis_error_tiktok">No se pudo analizar TikTok. Comprueba la conexión y, si el problema continúa, actualiza el motor desde Ajustes con una red sin medición.</string>
+    <string name="analysis_error_update_requested">TikTok devolvió una respuesta que el motor no pudo interpretar. Estamos buscando una versión más nueva del motor; vuelve a intentar en un momento.</string>
+    <string name="analysis_error_update_manual">TikTok devolvió una respuesta que el motor no pudo interpretar. Comprueba tu conexión y pulsa «Revisar ahora» en Ajustes.</string>
+    <string name="analysis_error_tiktok">No se pudo leer el enlace de TikTok. Comprueba tu conexión y vuelve a intentar.</string>
     <string name="analysis_error_facebook">No se pudo analizar el enlace de Facebook. Para imágenes usa Descargar fotos; Facebook puede requerir una sesión válida. Para videos prueba un enlace directo.</string>
     <string name="analysis_error_generic">No se pudo analizar el enlace. Comprueba la conexión y que el contenido esté disponible.</string>
     <string name="collections_explore">Explorar colecciones</string>
@@ -183,9 +183,16 @@
     <string name="collections_cached">Mostrando la última copia guardada.</string>
     <string name="collections_limit">Se muestran hasta 1000 listas del canal.</string>
     <string name="collections_classification">Las secciones se organizan automáticamente según los nombres de las listas. Busca por autor, género o tema en Todas las listas.</string>
+    <string name="share_from">Video de %1$s</string>
+    <string name="share_reading">Leyendo el video… puedes elegir sin esperar.</string>
+    <string name="share_updating">Actualizando el motor… puedes elegir sin esperar.</string>
+    <string name="share_video">Video</string>
+    <string name="share_video_hint">Mejor calidad</string>
+    <string name="share_music">Música</string>
+    <string name="share_music_hint">MP3</string>
+    <string name="share_choose_quality">O elige la calidad</string>
+    <string name="share_queued">Descargando en Baja.pe. Te avisamos al terminar.</string>
+    <string name="share_duplicate">Ya lo tienes descargado o en la cola.</string>
+    <string name="share_queue_failed">No se pudo iniciar la descarga. Inténtalo otra vez.</string>
+    <string name="share_storage_needed">Android necesita permiso para guardar en Descargas.</string>
 </resources>
-
-
-
-
-

@@ -1,5 +1,15 @@
 # Registro de cambios
 
+## 0.6.0
+
+- Ventana flotante al compartir: aparece sobre TikTok, YouTube, Facebook o Instagram con «Video» y «Música». Un toque inicia la descarga sin esperar el análisis y la ventana se cierra. Las calidades con su tamaño aparecen debajo cuando están listas.
+- El motor (yt-dlp) se actualiza solo: antes del primer uso, cada día y cuando una descarga falla por un motor antiguo; en ese caso la descarga se repite con el motor nuevo.
+- Corregidos los pines de certificados de GitHub, que ya no coincidían con los certificados reales y bloqueaban la actualización del motor en la versión publicada.
+- El motor nuevo se verifica con el SHA-256 oficial antes de instalarse y ejecutarse. Ya no usa la API de GitHub, que limita las consultas por IP en redes móviles.
+- Una descarga ya no falla cuando Android rechaza la notificación por estar la app en segundo plano.
+- YouTube reutiliza el reproductor ya resuelto entre la lectura de calidades y la descarga.
+- Corregida la compilación de la release, que R8 detenía desde 0.5.6. La versión 0.5.6 nunca llegó a publicarse; sus cambios se incluyen aquí.
+
 ## 0.5.6
 
 - El motor se revisa automáticamente al abrir si han pasado 24 horas, también con datos móviles. Las descargas en espera ya no bloquean la revisión.

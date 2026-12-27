@@ -10,8 +10,6 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.yausername.youtubedl_android.YoutubeDL
-import com.yausername.youtubedl_android.YoutubeDLRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -31,72 +29,43 @@ class ExtractorUpdateWorker(
     override suspend fun doWork(): Result =
         withContext(Dispatchers.IO) {
             try {
-                val prefs = applicationContext.getSharedPreferences("extractor_status", Context.MODE_PRIVATE)
+                val prefs = applicationContext.getSharedPreferences(EngineUpdater.PREFS, Context.MODE_PRIVATE)
                 val manual = inputData.getBoolean("manual", false)
                 if (!manual && !updateDue(prefs.getLong("last_success", 0L), System.currentTimeMillis())) {
                     return@withContext Result.success()
                 }
                 // Only live readers hold the lock. Queued or paused items must not block maintenance.
-                var updated: YoutubeDL.UpdateStatus? = null
-                var effectiveVersion: String? = null
-                val acquired =
-                    ExtractorAccess.tryUpdateEngine {
-                        val engine = YoutubeDL.getInstance()
-                        engine.init(applicationContext)
-                        val binary = ExtractorRecovery.binary(applicationContext)
-                        ExtractorRecovery.snapshot(applicationContext)
-                        ExtractorRollback.run(binary, restoreMetadata = { ExtractorRecovery.restoreMetadata(applicationContext) }) {
-                            updated = engine.updateYoutubeDL(applicationContext, YoutubeDL.UpdateChannel.STABLE)
-                            if (!ExtractorVerifier.verifyAndLog(applicationContext)) {
-                                throw SecurityException("Versión de yt-dlp sin hash aprobado")
-                            }
-                            val response = engine.execute(YoutubeDLRequest(emptyList()).addOption("--version"))
-                            check(response.exitCode == 0) { "Cannot verify extractor version" }
-                            effectiveVersion = ExtractorVersion.parse(response.out)
-                                ?: throw IllegalStateException("Cannot verify extractor version")
-                            val smoke = engine.execute(YoutubeDLRequest(emptyList()).addOption("--list-extractors"))
-                            check(extractorSmokePassed(smoke.exitCode, smoke.out)) { "Extractor smoke test failed" }
-                        }
-                    }
-                if (!acquired) return@withContext Result.retry()
-                prefs
-                    .edit()
-                    .putLong("last_success", System.currentTimeMillis())
-                    .putString("last_result", "Actualización ejecutada: $updated")
-                    .apply { effectiveVersion?.let { putString("effective_version", it) } }
-                    .apply()
-                Result.success()
+                when (EngineUpdater.refresh(applicationContext)) {
+                    EngineUpdate.BUSY -> Result.retry()
+                    EngineUpdate.UPDATED, EngineUpdate.CURRENT -> Result.success()
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                recordFailure(e)
+                EngineUpdater.recordFailure(applicationContext, e)
                 Result.failure()
             } catch (e: RestoreFailedException) {
                 ExtractorAccess.setRecoveryReady(false)
-                recordFailure(e)
+                EngineUpdater.recordFailure(applicationContext, e)
                 Result.retry()
             } catch (e: Exception) {
-                recordFailure(e)
+                EngineUpdater.recordFailure(applicationContext, e)
                 Result.retry()
             }
         }
 
-    private fun recordFailure(error: Exception) {
-        DiagnosticHistory.record(applicationContext, error.message)
-        applicationContext
-            .getSharedPreferences("extractor_status", Context.MODE_PRIVATE)
-            .edit()
-            .putString("last_result", "Falló: ${error.message.orEmpty().take(120)}")
-            .apply()
-    }
-
     companion object {
         private const val WORK = "tikitoki_extractor_update"
 
-        internal fun updateDue(last: Long, now: Long): Boolean =
-            last <= 0L || now < last || now - last >= TimeUnit.HOURS.toMillis(24)
+        internal fun updateDue(
+            last: Long,
+            now: Long,
+        ): Boolean = last <= 0L || now < last || now - last >= TimeUnit.HOURS.toMillis(24)
 
-        fun updateNow(context: Context, manual: Boolean = true) {
+        fun updateNow(
+            context: Context,
+            manual: Boolean = true,
+        ) {
             WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
                 "tikitoki_extractor_update_now",
                 ExistingWorkPolicy.KEEP,

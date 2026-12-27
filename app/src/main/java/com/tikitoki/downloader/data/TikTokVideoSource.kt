@@ -251,12 +251,7 @@ class TikTokVideoSource(
             ensureReady()
             val info =
                 try {
-                    ExtractorAccess.useEngine {
-                        YoutubeDL.getInstance().getInfo(
-                            com.tikitoki.downloader.domain.DownloadInputPolicy
-                                .canonicalUrl(video.url),
-                        )
-                    }
+                    ExtractorAccess.useEngine { YoutubeDL.getInstance().getInfo(engineRequest(context, video.url)) }
                 } catch (
                     e: Exception,
                 ) {
@@ -311,10 +306,7 @@ class TikTokVideoSource(
                     legacySelector(mp3Bitrate, formatId)
                 }
             val request =
-                YoutubeDLRequest(
-                    com.tikitoki.downloader.domain.DownloadInputPolicy
-                        .canonicalUrl(video.url),
-                ).addOption("--no-playlist")
+                engineRequest(context, video.url)
                     .addOption("--newline")
                     .addOption("--continue")
                     // Parallel fragments accelerate DASH/HLS streams where the host allows it.
@@ -339,6 +331,8 @@ class TikTokVideoSource(
                     .addOption("--audio-format", "mp3")
                     .addOption("--audio-quality", "${mp3Bitrate}K")
             }
+            // Shared links are queued before their title is known; read it from this same run.
+            if (QuickLink.isProvisional(video.id)) request.addOption("--write-info-json")
             val rate = DownloadSettings.rateKiB(context)
             if (rate > 0) request.addOption("--limit-rate", "${rate}K")
 

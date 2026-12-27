@@ -26,3 +26,8 @@
 # getInfo usa Jackson y tipos genéricos en la versión minificada.
 -keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
 -keep class com.fasterxml.jackson.** { *; }
+
+# Clases opcionales que Rhino y Jackson mencionan y que Android no incluye. Sin estas reglas
+# R8 detiene la compilación de la release.
+-dontwarn javax.script.**
+-dontwarn org.w3c.dom.bootstrap.**
