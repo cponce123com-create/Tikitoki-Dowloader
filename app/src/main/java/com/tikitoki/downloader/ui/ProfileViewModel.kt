@@ -118,8 +118,7 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
                             listOf("newpipe" to suspend { listOf(newPipe.inspectVideo(media.url)) })
                         else emptyList()
                     )
-                    val first = withEngineHealing(getApplication(), { token == generation }) { chain.execute() }
-                    if (token == generation) mutableState.value = ProfileUiState(videos = first.distinctBy { it.id }, totalVideos = first.size)
+                    showSingle(chain, token)
                 }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
@@ -133,6 +132,16 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
                         )
                 }
             }
+        }
+    }
+
+    private suspend fun showSingle(
+        chain: EngineFallback<List<VideoEntry>>,
+        token: Int,
+    ) {
+        val found = withEngineHealing(getApplication(), { token == generation }) { chain.execute() }
+        if (token == generation) {
+            mutableState.value = ProfileUiState(videos = found.distinctBy { it.id }, totalVideos = found.size)
         }
     }
 

@@ -88,7 +88,12 @@ object DownloadQueue {
                                     .randomUUID()
                                     .toString()
                             dao.insertBatch(
-                                DownloadBatch(batchId, System.currentTimeMillis(), duplicates, acknowledged = !announce),
+                                DownloadBatch(
+                                    batchId = batchId,
+                                    createdAt = System.currentTimeMillis(),
+                                    duplicates = duplicates,
+                                    acknowledged = !announce,
+                                ),
                             )
                             dao.insertBatchItems(records.map { DownloadBatchItem(batchId, it.videoId) })
                         }

@@ -64,12 +64,14 @@ internal fun SettingsGeneralSection(
     Text(stringResource(R.string.settings_app_update), style = MaterialTheme.typography.titleMedium)
     val context = LocalContext.current
     val updateStatus = remember { context.getSharedPreferences("extractor_status", android.content.Context.MODE_PRIVATE) }
+
     fun snapshot() = updateStatus.getString("last_result", null) to updateStatus.getLong("last_success", 0L)
     val status = remember(updateStatus) { mutableStateOf(snapshot()) }
     DisposableEffect(updateStatus) {
-        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            status.value = snapshot()
-        }
+        val listener =
+            android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+                status.value = snapshot()
+            }
         updateStatus.registerOnSharedPreferenceChangeListener(listener)
         status.value = snapshot()
         onDispose { updateStatus.unregisterOnSharedPreferenceChangeListener(listener) }
