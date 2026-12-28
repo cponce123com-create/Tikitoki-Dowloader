@@ -55,6 +55,8 @@ internal fun DownloadQueueScreen(
             }
     val active = queue.count { it.status == DownloadState.DOWNLOADING || it.status == DownloadState.QUEUED }
     val paused = queue.count { it.status == DownloadState.PAUSED }
+    val failed = records.filter { it.status == DownloadState.FAILED }
+    val failedActions = rememberFailedActions()
     LazyColumn(
         modifier =
             Modifier
@@ -98,5 +100,6 @@ internal fun DownloadQueueScreen(
             DownloadHistoryCard(record, resolver = thumbnailResolver, speed = downloadSpeeds[record.videoId], onDelete = {
             }, onCancel = { onCancel(record.videoId) }, onOpen = {})
         }
+        failedDownloads(failed, failedActions)
     }
 }

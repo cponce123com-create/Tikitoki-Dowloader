@@ -84,6 +84,7 @@ import com.tikitoki.downloader.data.UniversalMediaSource
 import com.tikitoki.downloader.data.VideoEntry
 import com.tikitoki.downloader.data.VideoThumbnailResolver
 import com.tikitoki.downloader.data.rethrowIfFatal
+import com.tikitoki.downloader.domain.DestinationNaming
 import com.tikitoki.downloader.domain.DownloadIdentity
 import com.tikitoki.downloader.domain.FacebookPhotoLinks
 import com.tikitoki.downloader.domain.IncomingLinkValidator
@@ -972,7 +973,7 @@ internal fun AppNavigationContent(state: AppNavigationState) {
                                             }
                                                 ?: android.provider.DocumentsContract.buildDocumentUri(
                                                     "com.android.externalstorage.documents",
-                                                    "primary:Download/TikitokiDownloader",
+                                                    "primary:Download/${DestinationNaming.FOLDER}",
                                                 )
                                         context.startActivity(
                                             Intent(Intent.ACTION_VIEW).apply {

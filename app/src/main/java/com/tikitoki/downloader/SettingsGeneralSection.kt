@@ -61,6 +61,7 @@ internal fun SettingsGeneralSection(
         }
     }
     Text(stringResource(R.string.settings_version_label))
+    AppUpdateSettings()
     Text(stringResource(R.string.settings_app_update), style = MaterialTheme.typography.titleMedium)
     val context = LocalContext.current
     val updateStatus = remember { context.getSharedPreferences("extractor_status", android.content.Context.MODE_PRIVATE) }

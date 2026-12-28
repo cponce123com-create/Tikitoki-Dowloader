@@ -185,28 +185,32 @@ object DownloadQueue {
             }
         }
 
-    suspend fun retryFailed(context: Context) =
-        withContext(Dispatchers.IO) {
-            mutationLock.withLock {
-                val db = DownloadDatabase.get(context)
-                val dao = db.downloads()
-                val count =
-                    db.withTransaction {
-                        val failed = dao.failedRecords()
-                        if (failed.isNotEmpty()) {
-                            val id =
-                                java.util.UUID
-                                    .randomUUID()
-                                    .toString()
-                            dao.insertBatch(DownloadBatch(id, System.currentTimeMillis(), 0))
-                            dao.insertBatchItems(failed.map { DownloadBatchItem(id, it.videoId) })
-                            dao.retryFailed()
-                        }
-                        failed.size
+    /** Retries one failed download, or all of them when [id] is null. */
+    suspend fun retryFailed(
+        context: Context,
+        id: String? = null,
+    ) = withContext(Dispatchers.IO) {
+        mutationLock.withLock {
+            val db = DownloadDatabase.get(context)
+            val dao = db.downloads()
+            val count =
+                db.withTransaction {
+                    val failed = dao.failedRecords().filter { id == null || it.videoId == id }
+                    if (failed.isNotEmpty()) {
+                        val batch =
+                            java.util.UUID
+                                .randomUUID()
+                                .toString()
+                        val created = System.currentTimeMillis()
+                        dao.insertBatch(DownloadBatch(batch, created, 0, acknowledged = id != null))
+                        dao.insertBatchItems(failed.map { DownloadBatchItem(batch, it.videoId) })
+                        if (id == null) dao.retryFailed() else dao.retryFailedItem(id)
                     }
-                if (count > 0) start(context)
-            }
+                    failed.size
+                }
+            if (count > 0) start(context)
         }
+    }
 
     /** Deletes only this app's temporary cache after the user confirms, never saved downloads. */
     suspend fun clearTemporary(context: Context): Int =

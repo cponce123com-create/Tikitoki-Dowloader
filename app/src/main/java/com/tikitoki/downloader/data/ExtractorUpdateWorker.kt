@@ -31,6 +31,8 @@ class ExtractorUpdateWorker(
             try {
                 val prefs = applicationContext.getSharedPreferences(EngineUpdater.PREFS, Context.MODE_PRIVATE)
                 val manual = inputData.getBoolean("manual", false)
+                // Only the daily job: when the app is open it shows the notice itself.
+                if ("manual" !in inputData.keyValueMap) AppUpdater.notifyOnce(applicationContext)
                 if (!manual && !updateDue(prefs.getLong("last_success", 0L), System.currentTimeMillis())) {
                     return@withContext Result.success()
                 }

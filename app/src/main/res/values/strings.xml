@@ -142,7 +142,7 @@
     <string name="home_analyze">Analizar</string>
     <string name="settings_title">Configuración</string>
     <string name="settings_monitor_frequency">Frecuencia de monitoreo de perfiles</string>
-    <string name="settings_version_label">Baja.pe · v0.6.0</string>
+    <string name="settings_version_label">Baja.pe · v0.6.1</string>
     <string name="settings_app_update">Motor de descarga · actualización automática</string>
     <string name="settings_update_failed">No se pudo actualizar. Inténtalo otra vez.</string>
     <string name="settings_update_complete">Última revisión correcta.</string>
@@ -195,4 +195,27 @@
     <string name="share_duplicate">Ya lo tienes descargado o en la cola.</string>
     <string name="share_queue_failed">No se pudo iniciar la descarga. Inténtalo otra vez.</string>
     <string name="share_storage_needed">Android necesita permiso para guardar en Descargas.</string>
+    <string name="queue_failed_title">Con error (%1$d)</string>
+    <string name="queue_retry_all">Reintentar todo</string>
+    <string name="queue_remove_all">Quitar todo</string>
+    <string name="queue_remove">Quitar</string>
+    <string name="failure_no_space">No hay espacio suficiente en el teléfono. Libera espacio y vuelve a intentar.</string>
+    <string name="failure_gone">El video ya no está disponible o fue eliminado.</string>
+    <string name="failure_unknown">El sitio no entregó el video. Vuelve a intentar en unos minutos.</string>
+    <string name="notice_finished">Descargas terminadas</string>
+    <string name="notice_video_ready">Video descargado</string>
+    <string name="notice_music_ready">Música descargada</string>
+    <string name="notice_failed">No se descargó: %1$s</string>
+    <string name="notice_open">Abrir</string>
+    <string name="notice_share">Compartir</string>
+    <string name="app_update_channel">Versiones nuevas de Baja.pe</string>
+    <string name="app_update_title">Baja.pe %1$s está disponible</string>
+    <string name="app_update_notice">Toca para actualizar.</string>
+    <string name="app_update_body">Se descargará el instalador. Ábrelo al terminar: se instala encima y conservas tus descargas.</string>
+    <string name="app_update_download">Descargar</string>
+    <string name="app_update_later">Más tarde</string>
+    <string name="app_update_search">Buscar versión nueva de la app</string>
+    <string name="app_update_checking">Buscando…</string>
+    <string name="app_update_current">Tienes la versión más reciente.</string>
+    <string name="app_update_no_browser">No hay un navegador para descargar la actualización.</string>
 </resources>

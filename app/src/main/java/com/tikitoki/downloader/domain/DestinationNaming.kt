@@ -4,6 +4,12 @@ import java.net.URI
 
 /** Names derived from remote metadata must never escape the chosen folder. */
 object DestinationNaming {
+    /** Folder inside Descargas. */
+    const val FOLDER = "Baja.pe"
+
+    /** Used until 0.6.0. Its files stay there and can still be opened and deleted from the library. */
+    const val LEGACY_FOLDER = "TikitokiDownloader"
+
     fun account(url: String): String {
         val link = MediaLinkParser.parse(url) ?: return "Sin cuenta"
         val parts = runCatching { URI(link.url).path.split('/').filter { it.isNotBlank() } }.getOrDefault(emptyList())
