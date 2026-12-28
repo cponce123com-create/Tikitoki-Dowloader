@@ -54,6 +54,7 @@ import com.tikitoki.downloader.data.VideoThumbnailResolver
 import com.tikitoki.downloader.data.canReadMediaFile
 import com.tikitoki.downloader.data.mediaAccessErrorMessage
 import com.tikitoki.downloader.data.rethrowIfFatal
+import com.tikitoki.downloader.domain.DestinationNaming
 import com.tikitoki.downloader.domain.DownloadFormatPreference
 import com.tikitoki.downloader.domain.FacebookPhotoLinks
 import com.tikitoki.downloader.domain.IncomingLinkValidator
@@ -121,7 +122,7 @@ internal fun AppContent(
         val tree = downloadFolder
         value =
             if (tree == null) {
-                "Descargas/TikitokiDownloader"
+                "Descargas/${DestinationNaming.FOLDER}"
             } else {
                 withContext(Dispatchers.IO) {
                     runCatching {

@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 0.6.1
+
+- Aviso de versión nueva: al abrir la app, o con una notificación si solo usas la ventana de compartir. «Descargar» baja el APK de tu teléfono y se instala encima. También se puede buscar desde Ajustes.
+- Las descargas que fallan quedan visibles en la cola con la causa y los botones «Reintentar» y «Quitar».
+- La notificación de una descarga muestra el título, se toca para abrir el archivo y tiene «Abrir» y «Compartir».
+- La app abre sin la pausa de un segundo con el logo.
+- Las descargas nuevas se guardan en «Descargas/Baja.pe». Las anteriores siguen en «Descargas/TikitokiDownloader» y se abren igual desde la biblioteca.
+
 ## 0.6.0
 
 - Ventana flotante al compartir: aparece sobre TikTok, YouTube, Facebook o Instagram con «Video» y «Música». Un toque inicia la descarga sin esperar el análisis y la ventana se cierra. Las calidades con su tamaño aparecen debajo cuando están listas.

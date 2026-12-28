@@ -71,6 +71,29 @@ class DownloadDaoBatchTest {
         assertEquals(result, dao.finishedBatches(listOf("batch")).single())
     }
 
+    @Test
+    fun oneFailedDownloadCanBeRetriedOrRemovedAlone() =
+        runBlocking {
+            val dao = db.downloads()
+            val records =
+                (1..2).map { DownloadRecord("f$it", "https://www.youtube.com/watch?v=$it", "Video $it", null, "best") }
+            dao.upsertAll(records)
+            dao.insertBatch(DownloadBatch("one", 1L, 0))
+            dao.insertBatchItems(listOf(DownloadBatchItem("one", "f1")))
+            assertEquals("Video 1", dao.firstOfBatch("one")?.title)
+            records.forEach {
+                dao.claimQueued(it.videoId)
+                dao.markFailed(it.videoId, "failed")
+            }
+            dao.retryFailedItem("f1")
+            assertEquals(DownloadState.QUEUED, dao.find("f1")?.status)
+            assertEquals(DownloadState.FAILED, dao.find("f2")?.status)
+            dao.clearFailedItem("f1")
+            dao.clearFailedItem("f2")
+            assertEquals(DownloadState.QUEUED, dao.find("f1")?.status)
+            assertNull(dao.find("f2"))
+        }
+
     @Test fun recoveryRequeuesInterruptedButKeepsExplicitPauses() = runBlocking {
         val dao = db.downloads()
         val records = (1..3).map { DownloadRecord("r$it", "https://www.youtube.com/watch?v=$it", "Video", null, "best") }

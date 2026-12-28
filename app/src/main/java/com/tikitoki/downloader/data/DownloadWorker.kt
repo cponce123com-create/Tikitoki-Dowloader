@@ -475,7 +475,7 @@ class DownloadWorker(
                 put(MediaStore.MediaColumns.MIME_TYPE, metadata.mime)
                 put(
                     MediaStore.MediaColumns.RELATIVE_PATH,
-                    Environment.DIRECTORY_DOWNLOADS + "/TikitokiDownloader/" + metadata.account,
+                    "${Environment.DIRECTORY_DOWNLOADS}/${DestinationNaming.FOLDER}/${metadata.account}",
                 )
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
@@ -516,7 +516,7 @@ class DownloadWorker(
         val folder =
             File(
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                "TikitokiDownloader/${metadata.account}",
+                "${DestinationNaming.FOLDER}/${metadata.account}",
             )
         if (!folder.exists() && !folder.mkdirs()) error("No se pudo crear Descargas.")
         val destination = reserveUniqueFile(folder, metadata.displayName)

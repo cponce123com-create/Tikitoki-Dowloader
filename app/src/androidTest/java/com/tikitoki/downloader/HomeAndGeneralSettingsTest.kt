@@ -76,7 +76,7 @@ class HomeAndGeneralSettingsTest {
                 SettingsGeneralSection(
                     monitorHours = 6,
                     monitorPages = 10,
-                    folderDescription = "Descargas/TikitokiDownloader",
+                    folderDescription = "Descargas/Baja.pe",
                     hasCustomFolder = false,
                     message = "",
                     onAbout = {},

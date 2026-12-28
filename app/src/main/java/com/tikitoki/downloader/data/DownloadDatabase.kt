@@ -102,6 +102,12 @@ interface DownloadDao {
         outcome: String,
     )
 
+    @Query(
+        """SELECT d.* FROM downloads d JOIN download_batch_items i ON i.videoId = d.videoId
+        WHERE i.batchId = :batchId LIMIT 1""",
+    )
+    suspend fun firstOfBatch(batchId: String): DownloadRecord?
+
     @Query("UPDATE download_batches SET acknowledged = 1 WHERE batchId = :id")
     suspend fun acknowledgeBatch(id: String)
 
@@ -260,8 +266,23 @@ interface DownloadDao {
     @Query("DELETE FROM downloads WHERE videoId = :id AND status = 'COMPLETED'")
     suspend fun deleteCompleted(id: String): Int
 
+    @Query(
+        """
+        UPDATE downloads
+        SET status = 'QUEUED', progress = 0, error = NULL, updatedAt = :now
+        WHERE videoId = :id AND status = 'FAILED'
+        """,
+    )
+    suspend fun retryFailedItem(
+        id: String,
+        now: Long = System.currentTimeMillis(),
+    )
+
     @Query("DELETE FROM downloads WHERE status = 'FAILED'")
     suspend fun clearFailed()
+
+    @Query("DELETE FROM downloads WHERE videoId = :id AND status = 'FAILED'")
+    suspend fun clearFailedItem(id: String)
 }
 
 @Database(entities = [DownloadRecord::class, DownloadBatch::class, DownloadBatchItem::class], version = 2, exportSchema = true)

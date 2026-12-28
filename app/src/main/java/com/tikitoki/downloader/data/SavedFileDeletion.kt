@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
+import com.tikitoki.downloader.domain.DestinationNaming
 import java.io.File
 import java.io.FileNotFoundException
 
@@ -57,10 +58,12 @@ internal fun deleteSavedFile(context: Context, uri: Uri?): DeleteCompletedResult
         }
         "file" -> {
             @Suppress("DEPRECATION")
-            val root = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "TikitokiDownloader").canonicalFile
+            val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            val folders = listOf(DestinationNaming.FOLDER, DestinationNaming.LEGACY_FOLDER)
+            val roots = folders.map { File(downloads, it).canonicalFile }
             val target = runCatching { File(requireNotNull(uri.path)).canonicalFile }.getOrNull()
                 ?: return DeleteCompletedResult.FAILED
-            if (!target.path.startsWith(root.path + File.separator)) return DeleteCompletedResult.FAILED
+            if (roots.none { target.path.startsWith(it.path + File.separator) }) return DeleteCompletedResult.FAILED
             deletionOutcome(delete = { target.delete() }, isMissing = { !target.exists() }, onError = { DiagnosticHistory.record(context, it.message) })
         }
         else -> DeleteCompletedResult.FAILED
