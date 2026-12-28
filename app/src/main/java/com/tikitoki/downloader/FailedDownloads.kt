@@ -1,6 +1,5 @@
 package com.tikitoki.downloader
 
-import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,8 +16,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -26,39 +23,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.tikitoki.downloader.data.DownloadDatabase
-import com.tikitoki.downloader.data.DownloadQueue
 import com.tikitoki.downloader.data.DownloadRecord
 import com.tikitoki.downloader.data.failureMessage
 import com.tikitoki.downloader.ui.TechBorder
 import com.tikitoki.downloader.ui.TechMuted
 import com.tikitoki.downloader.ui.TechPanel
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-
-/** What the user can do with failed downloads; a null ID means all of them. */
-internal class FailedActions(
-    private val context: Context,
-    private val scope: CoroutineScope,
-) {
-    fun retry(id: String? = null) {
-        scope.launch { DownloadQueue.retryFailed(context, id) }
-    }
-
-    fun remove(id: String? = null) {
-        scope.launch {
-            val dao = DownloadDatabase.get(context).downloads()
-            if (id == null) dao.clearFailed() else dao.clearFailedItem(id)
-        }
-    }
-}
-
-@Composable
-internal fun rememberFailedActions(): FailedActions {
-    val context = LocalContext.current.applicationContext
-    val scope = rememberCoroutineScope()
-    return remember(context, scope) { FailedActions(context, scope) }
-}
 
 /** Failed downloads stay visible in the queue, with the reason, until they are retried or removed. */
 internal fun LazyListScope.failedDownloads(
